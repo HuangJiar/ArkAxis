@@ -10,6 +10,7 @@ PAUSE=(.944,.072)
 
 def gestures(a):
     # A stroke consists of a down point, an optional end point and its duration.
+    if a.kind=='wait':return []
     p=a.path
     if a.kind!='deploy':return [(p[0],None,40,300),(p[1],None,45,180)]
     strokes=[(p[0],p[1],260,170)]

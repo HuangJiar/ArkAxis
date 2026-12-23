@@ -142,6 +142,10 @@ class Ruler:
         if a.dp is None:
             if a.frame in self.frames:return 0
             return a.frame-self.frames[-1]
+        if self.h.dp>a.dp:
+            # A passive drain may occur at any phase. Approach the next
+            # matching tick and recheck DP; a matching tick alone is never zero.
+            return (a.tick-self.h.tick)%self.cycle or self.cycle
         if self.fee_only:
             return a.distance(None,self.h,self.cycle)
         paid=display(self.absolute[-1])[0]+a.dp-self.h.dp
@@ -170,4 +174,4 @@ class Estimate:
     def switch(self,paused):self._rate(0 if paused else 30)
     def slow(self):self._rate(6)
     def distance(self,a):
-        return a.frame-self.frames[0] if a.dp is None else 30*(a.dp-self.h.dp)
+        return a.frame-self.frames[0] if a.dp is None else 30*abs(a.dp-self.h.dp)
