@@ -1,0 +1,12 @@
+.venv/
+local/
+debug/
+dist/
+config/*
+!config/maa_option.json
+__pycache__/
+*.lnk
+plans/*
+!plans/practice.json
+*.log
+.env*

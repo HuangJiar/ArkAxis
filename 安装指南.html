@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArkAxis 安装指南 · Windows</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f6;color:#192838;font:16px/1.8 "Microsoft YaHei UI",sans-serif}
+main{max-width:880px;margin:auto;background:white;padding:clamp(18px,5vw,56px)}
+header{border-top:6px solid #007568}small,h2,a{color:#00695f}small{display:block;font-weight:bold;letter-spacing:1px;margin-top:16px}
+h1,h2,h3{line-height:1.45}h1{margin:8px 0;font-size:32px}h2{font-size:22px;border-top:1px solid #c8d9db;padding-top:20px;margin-top:32px}
+h3{font-size:17px;margin-bottom:4px}p{margin:8px 0}ol,ul{padding-left:1.5em}li{margin:7px 0}code,kbd{background:#eaf0f4;padding:.15em .32em;border-radius:4px;font: .94em Consolas,monospace;overflow-wrap:anywhere}
+pre{background:#192838;color:#fff;padding:12px 16px;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.8 Consolas,monospace;user-select:all}
+aside{background:#e8f6f3;padding:12px 16px;border-left:4px solid #007568;margin:16px 0}
+nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}a{text-underline-offset:4px}dt{font-weight:bold;margin-top:15px}dd{margin:3px 0 12px}
+@media print{body,main{background:white;font-size:10.5pt;padding:0}nav{display:none}pre{background:none;color:black;border:1px solid #aaa;font-size:10pt}h2,h3,dt{break-after:avoid}li,dd,aside,pre{break-inside:avoid}a[href^=http]::after{content:" (" attr(href) ")";font-size:9pt;overflow-wrap:anywhere}}
+</style>
+<main><header><small>ARKAXIS　/　WINDOWS 10、11 · x64</small><h1>方舟操作轴安装指南</h1>
+<p>从安装 Python 到第一次读取游戏画面。已有 Python 的用户可先做<a href="#check">第 3 步检查</a>，通过就直接解压。</p>
+<nav><a href="#python">安装 Python</a><a href="#check">验证安装</a><a href="#start">启动工具</a><a href="#config">配置 MAA</a><a href="#game">首次演习</a><a href="#help">常见问题</a></nav></header>
+<h2>1　准备文件和环境</h2>
+<ul><li>按 <kbd>Win</kbd> + <kbd>I</kbd> 打开 Windows 设置，进入「系统 → 系统信息」或「关于」，查看「系统类型」。本指南适用于 64 位操作系统、基于 x64 的处理器。</li>
+<li>准备好 <code>ArkAxis.zip</code>、已解压的 MAA 和可联网的环境。第一次启动会从 Python 包仓库下载依赖。编辑操作轴时不用启动游戏。</li>
+<li>实操使用《明日方舟》国服 PC 客户端和 AFA（Arknights Frame Assistant）。MAA 只提供地图和头像资源，不要同时运行它的自动操作。</li></ul>
+<h2 id="python">2　下载并安装 Python 3.13</h2>
+<p>启动脚本指定了 Python 3.13。电脑上已有 3.12、3.14 等版本时，可以保留，另装 3.13 即可。</p>
+<h3>2.1　选对安装文件</h3>
+<ol><li>打开 <a href="https://www.python.org/downloads/release/python-31317/">Python 3.13.17 官方发布页</a>。在浏览器中按 <kbd>Ctrl</kbd> + <kbd>F</kbd> 搜索 <code>Windows installer (64-bit)</code>。</li>
+<li>在 Files 的 Windows 下载项中点击 <b>Windows installer (64-bit)</b>。下载完成后，文件名应为 <code>python-3.13.17-amd64.exe</code>。Intel 和 AMD 的 x64 电脑都用这一项。</li>
+<li>不要选 32-bit、ARM64、embeddable package 或源码压缩包。若其他 3.13 发布页显示「No installers」，返回上面的指定页面。</li></ol>
+<h3>2.2　运行安装程序</h3>
+<ol><li>打开「下载」文件夹，双击下载的 <code>.exe</code>。如果出现权限提示，请先确认文件来自 python.org，发布者为 Python Software Foundation。</li>
+<li>在安装首页勾选 <b>Add python.exe to PATH</b>，便于在命令行使用 Python。若已有其他版本并希望保留原来的 <code>python</code> 命令指向，也可以不勾；ArkAxis 使用的是 <code>py</code> 启动器。</li>
+<li>推荐点击 <b>Install Now</b>（立即安装），保留默认组件。如果看到 <b>Use admin privileges when installing py.exe</b>，这是安装启动器的权限选项。没有管理员权限时可选择仅为当前用户安装，仍要保留启动器。</li>
+<li>如果选择 <b>Customize installation</b>（自定义安装），在 Optional Features 中确认选中 <b>pip</b>、<b>tcl/tk and IDLE</b> 和 <b>py launcher</b>。点 Next，保留默认安装路径，点 Install。无需安装调试组件或 free-threaded 实验版本。</li>
+<li>看到 <b>Setup was successful</b> 后点击 Close。若出现 <b>Disable path length limit</b>，它是可选的。关闭之前打开的命令提示符，再打开新窗口。</li></ol>
+<aside>如果安装器一打开就显示 Modify、Repair、Uninstall，说明这个版本已经安装。先做下一步检查。缺组件时选 Modify 补装，不用先卸载。</aside>
+<h2 id="check">3　确认 Python 能被启动脚本找到</h2>
+<p>按 <kbd>Win</kbd> + <kbd>R</kbd>，输入 <code>cmd</code>，按回车。把下面的命令逐条复制到黑色窗口，每条都按一次回车。若看到 <code>&gt;&gt;&gt;</code>，先输入 <code>exit()</code> 并回车，返回命令提示符。</p>
+<h3>① 检查启动器和 Python 版本</h3>
+<pre>py -3.13 -V</pre>
+<p>应显示 <code>Python 3.13.x</code>，例如 <code>Python 3.13.17</code>。最后一段数字可以不同。</p>
+<h3>② 检查 64 位、图形界面和虚拟环境组件</h3>
+<pre>py -3.13 -c "import struct, tkinter, venv; print(struct.calcsize('P')*8, tkinter.TkVersion)"</pre>
+<p>应显示类似 <code>64 8.6</code>。第一项须为 64，第二项是 Tk 版本号。没有红字或报错即可。</p>
+<h3>③ 检查 pip</h3>
+<pre>py -3.13 -m pip --version</pre>
+<p>应看到 pip 版本、安装路径和 <code>(python 3.13)</code>。三项检查都通过后可关闭窗口。无需手动安装 OpenCV、NumPy 等依赖。</p>
+<h2 id="start">4　解压并首次启动 ArkAxis</h2>
+<ol><li>右键 <code>ArkAxis.zip</code>，选择「全部提取」或「解压到」。建议放到自己有写入权限的本地目录，例如「文档」下的 ArkAxis。请勿在压缩包预览窗口里直接运行。</li>
+<li>打开解压后的文件夹，找到与 <code>studio.py</code>、<code>requirements.txt</code> 同级的 <b>启动.cmd</b>。如果系统隐藏扩展名，可在资源管理器的「查看」中开启「文件扩展名」。</li>
+<li>双击 <b>启动.cmd</b>。脚本会在当前目录创建 <code>.venv</code>，再自动安装依赖。首次可能需要几分钟。看到 Collecting、Downloading、Installing 等提示时等待即可，不要关闭命令窗口。</li>
+<li>安装完成后会出现「ArkAxis · 路径设置」。以后仍双击同一个启动文件，已有环境会复用。移动整个工具目录或换电脑时，建议重新解压原始压缩包并重新安装依赖。</li></ol>
+<h2 id="config">5　设置路径并验证编辑器</h2>
+<ol><li>在「MAA 目录」右侧点击「浏览」。选择包含 <code>resource</code> 的 MAA 安装文件夹，或直接选择该 <code>resource</code> 文件夹。要选文件夹，不选 MAA.exe 或快捷方式。</li>
+<li>进入所选目录检查资源。以下是以 MAA 安装目录为起点的结构。</li></ol>
+<pre>MAA
+└─ resource
+   ├─ Arknights-Tile-Pos  （地图 JSON）
+   ├─ battle_data.json    （干员信息）
+   └─ template
+      └─ avatar           （头像）</pre>
+<p>「游戏数据」和「ArkLab」均可留空。点击<b>保存并启动</b>。首次打开应看到 0-2 示例轴和操作列表。没有配置 ArkLab 时，右上角不显示 ArkLab 按钮，属于正常现象。</p>
+<p>以后可在主窗口底部点击「路径设置」，保存后重启。纯费用轴无需设置关卡初始费用。若使用绝对帧或混合轴，可在「轴设置」填关卡初始费用，或使用已知帧、已自然回复费用数标定，也可以配置 ArknightsGameData。</p>
+<h2 id="game">6　先读画面，再做演习</h2>
+<ol><li>启动 AFA，确认 <kbd>W</kbd> 绑定「暂停选中」，<kbd>T</kbd> 和 <kbd>R</kbd> 可分别过帧（165 ms 和 30 ms），空格绑定暂停。关闭其他自动操作。只打开一个国服 PC 游戏窗口，推荐 1920×1080、16:9、游戏 UI 100%。</li>
+<li>打开自己的 JSON，确认关卡、编队、技能和方向。进入对应关卡的<b>演习</b>，保持 1 倍速并暂停。不要直接拿 0-2 示例轴执行别的关卡。</li>
+<li>在 ArkAxis 点击「读取游戏」。如果显示当前画面，识别的费用和暂停状态也与游戏一致，就完成了基础验证。<b>只想检查安装，到这里即可。</b></li>
+<li>需要执行时，先核对头像绑定和地图格位，点击「准备执行」。确认计划及 Windows 管理员权限提示后，切回游戏窗口，在 180 秒内按 <kbd>F8</kbd> 启动。执行期间别移动鼠标、调整窗口或切换应用。</li></ol>
+<aside><b>F10 急停。</b>急停后请自行确认游戏是否暂停。工具不会自动选关、组队或重开。使用自动操作前请了解游戏运营规则。</aside>
+<h2 id="help">常见问题</h2>
+<dl><dt>提示「py 不是内部或外部命令」</dt><dd>重新打开 cmd，运行 <code>where py</code>。找不到时重新运行 Python 安装器，选 Modify，确认安装了 py launcher。只勾选 PATH 不能代替安装启动器。</dd>
+<dt>提示 No suitable Python runtime found，或者显示 32 位</dt><dd>运行 <code>py -0p</code> 查看已安装版本和路径。按第 2 步安装 3.13 的 64 位标准版，再重新做第 3 步检查。</dd>
+<dt>提示 No module named tkinter、_tkinter 或 pip</dt><dd>重新运行安装器，点 Modify，补选 tcl/tk and IDLE 和 pip。已有组件仍报错时可使用 Repair 修复。</dd>
+<dt>依赖下载超时，或提示 Setup failed</dt><dd>确认网络能访问 pypi.org，关闭窗口后重新双击「启动.cmd」。如果提示 No matching distribution found，先检查 Python 版本和位数。若安装目录曾移动，关闭应用，把工具目录下的 <code>.venv</code> 改名为 <code>.venv-old</code>，再启动以重建环境。保留 plans 和 config。</dd>
+<dt>窗口一闪而过，没有出现编辑器</dt><dd>进入有「启动.cmd」的文件夹，点击资源管理器地址栏，输入 <code>cmd</code> 并回车。先输入 <code>启动.cmd</code> 回车查看安装信息。若已生成虚拟环境但界面仍未出现，在同一目录运行下面的命令，保留完整报错。</dd></dl>
+<pre>.\.venv\Scripts\python.exe -X utf8 studio.py</pre>
+<dl><dt>找不到关卡，或无法按名字绑定干员</dt><dd>确认所选 MAA 目录包含上面列出的资源，更新 MAA 后重启 ArkAxis。相同关卡编号可能需要输入内部 stageId。头像有皮肤差异时，可以在游戏截图上手动绑定。</dd>
+<dt>读取不到游戏或按 F8 没反应</dt><dd>确认游戏没有最小化、已在演习中暂停、窗口无遮挡。实操时确认已通过管理员提示，AFA 正在运行，游戏处于前台。点击「运行记录」查看最近一项的 run.log。</dd></dl>
+<p>更多说明见同目录的「使用说明.txt」及 <a href="https://docs.python.org/3.13/using/windows.html">Python 官方 Windows 安装文档</a>。</p>
+</main></html>

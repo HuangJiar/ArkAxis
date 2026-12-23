@@ -1,0 +1,445 @@
+"""Seek the fee ruler, freeze the game, then commit. No blind timed retries."""
+import time
+import json
+from pathlib import Path
+import numpy as np
+import cv2 as cv
+from cards import locate,ready
+from hud import Reader
+from ruler import Ruler,label,Estimate
+from plan import compile_plan,integer,DEPLOY_LEAD
+
+def _dim_controls(im):
+    h,w=im.shape[:2]
+    return np.percentile(im[int(.05*h):int(.09*h),int(.93*w):int(.96*w),1],90)<145
+
+def _dial_edges(im):
+    # Perspective tilts the four white edges. Two opposite slopes remain
+    # visible even when an edge of the map clips part of the diamond.
+    small=cv.resize(im,(960,540),interpolation=cv.INTER_AREA)
+    white=cv.inRange(small,(160,160,160),(255,255,255))
+    lines=cv.HoughLinesP(white,1,np.pi/180,threshold=35,minLineLength=80,maxLineGap=10)
+    if lines is None:return False
+    x,y,u,v=lines.reshape(-1,4).T
+    dx,dy=u-x,v-y
+    diagonal=(abs(dy)>.55*abs(dx)) & (abs(dy)<1.8*abs(dx))
+    signs=(dx*dy)[diagonal]
+    return bool((signs>0).any() and (signs<0).any())
+
+def selected(im):
+    h,w=im.shape[:2]
+    a=im[int(.455*h):int(.505*h),:int(w*.29)]
+    blue=(a[:,:,0]>90)&(a[:,:,0].astype('int16')-a[:,:,2]>52)
+    if (blue[:,:int(w*.22)].mean(axis=1)>.69).any():return True
+    # The red cancel button can split the HP divider on left-side drops.
+    # Require independent dial evidence before accepting a shorter divider.
+    return bool((blue.mean(axis=1)>.48).any() and _dim_controls(im) and _dial_edges(im))
+
+def pointing(im):
+    return selected(im) and _dim_controls(im)
+
+class Seeker:
+    def __init__(self,io,plan,log):
+        from runner import stroke,gestures
+        self.io=io
+        self.log=log
+        self.plan=plan
+        self.stroke=stroke
+        self.gestures=gestures
+        self.reader=Reader(plan.get('cycle',30))
+        self.r=None
+        self.resume_at=None
+        self.data=[]
+        self.last_change=time.monotonic()
+        self.snapshot()
+        if not self.h.paused or (plan.get('practice',True) and not self.h.practice):
+            raise ValueError('请先暂停演习')
+        if 'initial_dp' in plan and plan['initial_dp']!=self.h.dp:raise ValueError('起点费用不符')
+        self.estimated=plan.get('clock')=='time'
+        self.r=Estimate(plan,self.h) if self.estimated else Ruler(plan,self.h)
+        log.save('00-start',self.im)
+        log('同步 '+self.state())
+    def state(self):
+        if getattr(self.r,'fee_only',False) is True:
+            return f'费用尺 {self.h.dp}+{self.h.tick}'+(' 可能同显' if len(self.r.frames)>1 else '')
+        return ('估算 · 无法辨帧 ' if self.estimated else '')+label(self.r.frames)+(' 同显' if len(self.r.frames)>1 else '')+f' · {self.h.dp}+{self.h.tick}'
+    def snapshot(self,*,dial=False):
+        for _ in range(3):
+            im=self.io.grab(True)
+            self.im=im  # Keep the actual failed frame for the stop screenshot.
+            h=self.reader.read(im)
+            if h:
+                if dial and self.h.paused and h.paused and pointing(im):
+                    # The dark dial overlay can hide all but a sliver of the bar.
+                    # Keep the clean paused sample; commit rechecks after closure.
+                    if h.dp!=self.h.dp:raise RuntimeError('选择方向期间费用改变')
+                    return
+                if self.r:
+                    # The first grab after resuming or pulsing can also miss a full cycle.
+                    since=getattr(self,'resume_at',None) if self.h.paused else self.last_read
+                    if not self.estimated and since is not None and time.monotonic()-since>.47:
+                        raise RuntimeError('运行时采样中断，无法排除费用条整圈丢帧')
+                    self.r.observe(h)
+                    if h.tick!=self.h.tick:self.last_change=time.monotonic()
+                self.h=h;self.last_read=time.monotonic()
+                return
+        raise RuntimeError('费用条不可读，停止确认')
+    def toggle(self,paused):
+        if self.h.paused==paused:return
+        if self.estimated:self.r.switch(paused)
+        if not paused:self.resume_at=time.monotonic()
+        self.io.space(.035)
+        if paused:time.sleep(.13)
+        for _ in range(8):
+            self.snapshot()
+            if self.h.paused==paused:
+                self.resume_at=None
+                if not paused:self.last_change=time.monotonic()
+                return
+        raise RuntimeError('空格未切换暂停状态，请核对键位')
+    def approach(self,a,threshold):
+        if self.r.distance(a)<=threshold:return
+        self.toggle(False)
+        while self.r.distance(a)>threshold:
+            self.snapshot()
+            if self.h.paused:raise RuntimeError('意外暂停')
+            if time.monotonic()>self.deadline or (not self.estimated and time.monotonic()-self.last_change>2):
+                raise RuntimeError('等候超时或费用条停滞')
+    def step(self,slow,remaining):
+        # A pulse can advance zero or more than one frame. Always re-read it.
+        if not self.h.paused:raise RuntimeError('逐步逼近需要暂停')
+        self.resume_at=time.monotonic()
+        if slow:
+            key='R' if remaining==1 else 'T'
+            self.io.press(ord(key),.040)
+            time.sleep(.32)
+            self.snapshot()
+            self.resume_at=None
+            if not self.h.paused:
+                self.toggle(True)
+                raise RuntimeError(f'AFA {key} 未回到暂停，停止')
+            self.log(f'AFA {key} 过帧前差 {remaining} 帧，按后 '+self.state())
+            return
+        self.io.space(.018)
+        if remaining==1:
+            # Include key-down/up round trips in the last normal-speed pulse.
+            time.sleep(max(.002,.022-(time.monotonic()-self.resume_at)))
+        else:time.sleep(.010)
+        self.io.space(.034)
+        time.sleep(.15)
+        self.snapshot()
+        self.resume_at=None
+        if not self.h.paused:
+            self.toggle(True)
+            raise RuntimeError('点动未回到暂停，停止')
+        self.log(f'点动前差 {remaining} 帧，点动后 '+self.state())
+    def reach(self,a,slow):
+        if self.estimated:
+            self.approach(a,0)
+            self.toggle(True)
+            if self.r.distance(a)<-integer(self.plan.get('late',0),0,10):
+                raise RuntimeError('已错过估计目标，保持暂停')
+            return
+        if not self.h.paused:
+            self.approach(a,2 if slow else a.deploy_lead)
+            self.toggle(True)
+        self.log('初停 '+self.state()+f'，距目标 {self.r.distance(a)} 帧')
+        for _ in range(24):
+            d=self.r.distance(a)
+            if d<=0:break
+            if d>12:raise RuntimeError('暂停点与目标相距过远')
+            self.step(slow,d)
+            if slow and (not selected(self.im) or pointing(self.im)):
+                raise RuntimeError('点动后选人面板消失或进入方向盘，保持暂停')
+        d=self.r.distance(a)
+        if d>0 or d < -integer(self.plan.get('late',0),0,10):
+            raise RuntimeError(f'错过目标 {a.when}，当前 {self.state()}，未确认')
+        if len(self.r.frames)>1:
+            self.log('不可分辨：'+self.state())
+            if not self.plan.get('allow_ambiguous',False):
+                raise RuntimeError('目标同显，默认保留暂停，请改轴或显式允许同显确认')
+    def bind(self,a):
+        if a.name in self.plan.get('portraits',{}):
+            a.path[0],score=locate(self.im,self.plan['portraits'][a.name])
+            self.log(f'{a.name} 头像匹配 {score:.2f}')
+    def wait_slow(self,a):
+        mark=self.r.frames[-1]
+        start=self.last_read
+        while self.r.distance(a)>2:
+            if self.h.paused:raise RuntimeError('减速期间意外暂停')
+            if time.monotonic()>self.deadline or time.monotonic()-self.last_change>2:
+                self.toggle(True)
+                raise RuntimeError('减速期间费用尺停滞')
+            self.snapshot()
+            if self.last_read-start>.24 and self.r.frames[-1]-mark>12*(self.last_read-start)+1:
+                self.toggle(True)
+                raise RuntimeError('未检测到减速，请核对选点，已停止')
+        elapsed=self.last_read-start
+        count=self.r.frames[-1]-mark
+        observed=(self.h.dp,self.h.tick)
+        self.toggle(True)
+        self.log(f'子弹时间 {elapsed:.3f} 秒推进 {count} 帧，发出暂停时 {observed[0]}+{observed[1]}，暂停后 '+self.state())
+    def approach_slow(self,a):
+        self.approach(a,a.slow_lead)
+        point=a.slow_point
+        self.log(f'子弹时间选点 {a.slow_label} ({point[0]:.4f}, {point[1]:.4f}) 提前量 {a.slow_lead}，实际剩余 {self.r.distance(a)} 帧 '+self.state())
+        self.toggle(False)
+        if a.slow_tile:
+            self.stroke(self.io,point,ms=34,rest=190)
+            self.snapshot()
+            if not selected(self.im) or pointing(self.im):
+                self.toggle(True)
+                raise RuntimeError('未选中场上减速干员，已暂停')
+            self.wait_slow(a)
+            before=self.r.frames,self.h.dp,self.h.tick
+            if not self.h.paused or not selected(self.im) or pointing(self.im):
+                raise RuntimeError('暂停后未识别场上面板，停止')
+        else:
+            # Keep the pointer inside the hand, away from any deployment tile.
+            try:
+                self.io.send('down',point)
+                time.sleep(.045)
+                self.io.send('move',(point[0],.855))
+                time.sleep(.085)
+                self.snapshot()
+                self.log.save(f'hold-{self.r.frames[-1]}',self.im)
+                # A drag can fail to open the hand panel. Release in the hand
+                # before trying a single tap, only while there is time to do so.
+                retry=not selected(self.im) and self.r.distance(a)>=12 and not self.h.paused
+                if not retry:
+                    self.wait_slow(a)
+                    before=self.r.frames,self.h.dp,self.h.tick
+                self.io.send('move',point)
+                if not retry:time.sleep(.05)
+            finally:
+                self.io.release()
+            if retry:
+                time.sleep(.08)
+                self.snapshot()
+                if self.h.paused:raise RuntimeError('等待底栏选中时意外暂停')
+                if not selected(self.im) and self.r.distance(a)>=9:
+                    self.log('按住未见面板，原位单击一次 '+self.state())
+                    self.stroke(self.io,point,ms=45,rest=125)
+                    self.snapshot()
+                    self.log.save(f'tap-{self.r.frames[-1]}',self.im)
+                self.wait_slow(a)
+                before=self.r.frames,self.h.dp,self.h.tick
+            time.sleep(.22)
+            self.snapshot()
+        if not self.h.paused or before!=(self.r.frames,self.h.dp,self.h.tick) or pointing(self.im):
+            raise RuntimeError('减速结束时暂停、时间或面板异常，未确认')
+        if self.r.distance(a)>0:
+            if not selected(self.im):
+                self.afa_tap(point,'重新选中减速点')
+            if not selected(self.im) or pointing(self.im):
+                raise RuntimeError('未确认子弹时间面板，停止过帧')
+            self.reach(a,True)
+            before=self.r.frames,self.h.dp,self.h.tick
+        if selected(self.im):self.clear_slow_panel(a)
+        self.log.save(f'release-{self.r.frames[-1]}',self.im)
+        if not self.h.paused or selected(self.im) or pointing(self.im):
+            raise RuntimeError('退出子弹时间后未回到普通暂停画面，停止')
+        if before!=(self.r.frames,self.h.dp,self.h.tick):
+            raise RuntimeError('退出子弹时间时帧或费用改变，未确认')
+    def acceptable_frame(self,a):
+        return len(self.r.frames)==1 or (
+            self.plan.get('allow_ambiguous',False) and a.dp is not None and
+            a.tick==0 and self.h.dp==a.dp and self.h.tick==0 and len(self.r.frames)==2)
+
+    def clear_slow_panel(self,a):
+        if not self.h.paused or self.r.distance(a)!=0 or not self.acceptable_frame(a) or pointing(self.im):
+            raise RuntimeError('未确认目标暂停帧或存在方向盘，不执行右侧 W')
+        before=self.r.frames,self.h.dp,self.h.tick
+        self.log.save(f'panel-{self.r.frames[-1]}',self.im)
+        # Let the pause transition settle. Only retry a dismissal if the
+        # original portrait is still present at exactly the same paused tick.
+        def portrait():
+            h,w=self.im.shape[:2]
+            return self.im[int(.18*h):int(.44*h):4,:int(.19*w):4].astype(np.int16)
+        def recheck(delay):
+            time.sleep(delay)
+            self.snapshot()
+            if not self.h.paused or before!=(self.r.frames,self.h.dp,self.h.tick) or pointing(self.im):
+                raise RuntimeError('等待立绘消失时暂停、时间、费用或面板改变，停止')
+            return selected(self.im)
+        if not recheck(.55):return
+        original=portrait()
+        for attempt,point in enumerate(((.982,.46),(.978,.38)),1):
+            if attempt==2:
+                if not recheck(.6):return
+                if np.abs(original-portrait()).mean()>4:
+                    raise RuntimeError('立绘已变化，不重复退出选中')
+            self.afa_tap(point,f'右侧退出选中 #{attempt}',dismiss=True)
+            self.log.save(f'dismiss-{before[0][0]}-{attempt}',self.im)
+            for _ in range(4):
+                if not selected(self.im) or not recheck(.075):return
+        raise RuntimeError('右侧 W 后面板仍在，未继续')
+    def afa_tap(self,point,reason,*,dismiss=False):
+        before=self.r.frames,self.h.dp,self.h.tick
+        self.resume_at=self.io.afa_select(point,hold=.10) if dismiss else self.io.afa_select(point)
+        time.sleep(.18)
+        self.io.center()
+        self.snapshot()
+        self.resume_at=None
+        origin=f'{before[1]}+{before[2]}' if getattr(self.r,'fee_only',False) is True else label(before[0])
+        self.log(f'AFA W {reason} {point}，{origin} → '+self.state())
+        if not self.h.paused:
+            self.toggle(True)
+            raise RuntimeError(reason+'未回到暂停，已停止')
+        if before!=(self.r.frames,self.h.dp,self.h.tick):
+            raise RuntimeError(reason+'期间时间或费用改变，未确认 '+self.state())
+        time.sleep(.12)
+        self.snapshot()
+        if not self.h.paused or before!=(self.r.frames,self.h.dp,self.h.tick):
+            raise RuntimeError(reason+'期间时间或费用改变，未确认 '+self.state())
+    def select_same_frame(self,a):
+        self.select_paused(a,0)
+
+    def select_paused(self,a,gap):
+        """Enter bullet time using W before the first pulse, still paused."""
+        before=self.r.frames
+        dp=self.h.dp
+        # Spending and panel fade-out are asynchronous even under pause.
+        for _ in range(5):
+            time.sleep(.09)
+            self.snapshot()
+            if not self.h.paused or self.r.frames!=before or self.h.dp!=dp:
+                raise RuntimeError('等待面板关闭期间时间或费用改变，未选人')
+            if not selected(self.im):break
+        if (gap==0 and not self.acceptable_frame(a)) or not self.h.paused or selected(self.im):
+            raise RuntimeError('同帧选人需要已确认时机、已暂停且未打开面板')
+        point=a.slow_point if a.kind=='deploy' else a.path[0]
+        self.afa_tap(point,'同帧选人' if gap==0 else f'提前 {gap} 帧暂停选人')
+        if self.r.distance(a)!=gap:raise RuntimeError('暂停选人期间目标间隔变化，未确认')
+        if not selected(self.im) or pointing(self.im):
+            raise RuntimeError('未识别到选人面板，请检查 AFA 是否运行且 W 绑定暂停选中，未确认')
+        if gap:
+            self.log(f'已暂停选中，子弹时间剩余 {gap} 帧 '+self.state())
+            if gap>2:
+                self.toggle(False)
+                self.wait_slow(a)
+                if not selected(self.im) or pointing(self.im):
+                    raise RuntimeError('减速后选中面板异常，保持暂停')
+            self.reach(a,True)
+            if a.kind=='deploy':
+                self.clear_slow_panel(a)
+                return
+        # A skill can become ready on the very last pulse.
+        if a.kind=='skill' and self.plan.get('check_ready',True) and not ready(self.im,a.path[1]):
+            raise RuntimeError('目标帧未见 READY，未确认')
+    def aim(self,a):
+        # A direction dial cannot be paused once opened while running.
+        # Move into range first, then perform BOTH drags under pause.
+        gap=None if self.estimated else self.r.distance(a)
+        slowed=gap is not None and gap>a.slow_lead
+        if gap is not None and 0<gap<=a.slow_lead:
+            if not self.h.paused:raise RuntimeError('短间隔操作需要从暂停开始')
+            self.select_paused(a,gap)
+            if a.kind!='deploy':return
+            slowed=True
+        elif slowed:self.approach_slow(a)
+        if a.kind=='deploy':
+            if not slowed:self.approach(a,3 if self.estimated else a.deploy_lead)
+            self.reach(a,False)
+            if a.cost and self.h.dp<a.cost:raise RuntimeError('费用不足')
+            self.bind(a)
+            if len(a.path)>2:
+                before=self.r.frames,self.h.dp,self.h.tick
+                self.stroke(self.io,*self.gestures(a)[0])
+                self.snapshot(dial=True)
+                if before!=(self.r.frames,self.h.dp,self.h.tick):
+                    raise RuntimeError('拖卡期间时间或费用改变，停止确认')
+                if not self.h.paused or not pointing(self.im):
+                    raise RuntimeError(f'未确认暂停中的方向盘，目标格 {a.tile}，暂停={self.h.paused}，面板={selected(self.im)}，控件变暗={_dim_controls(self.im)}，白色斜边={_dial_edges(self.im)}，停止')
+        else:
+            if slowed:
+                self.reach(a,False)
+                if self.r.distance(a)!=0:
+                    raise RuntimeError('已错过同帧选人目标，保持暂停')
+            # The PC client ignores attempts to select a field unit while paused.
+            if not self.estimated and self.r.distance(a)==0 and self.h.paused:
+                return self.select_same_frame(a)
+            lead=a.slow_lead
+            if self.r.distance(a)+self.plan.get('late',0)<=0:
+                raise RuntimeError('目标已到或已过，来不及提前选人，保持暂停')
+            self.approach(a,lead)
+            self.toggle(False)
+            if self.estimated:self.r.slow()
+            self.stroke(self.io,a.path[0],ms=34,rest=190)
+            self.snapshot()
+            if not selected(self.im):
+                self.toggle(True)
+                raise RuntimeError('未选中目标，已暂停')
+            self.log('进入子弹时间 '+self.state())
+            self.reach(a,True)
+            if a.kind=='skill' and self.plan.get('check_ready',True) and not ready(self.im,a.path[1]):
+                raise RuntimeError('目标帧没有看到 READY，保持暂停')
+    def commit(self,i,a):
+        if not self.h.paused:raise RuntimeError('禁止在运行中提交')
+        self.log.save(f'{i:02}-select',self.im)
+        pre=self.h
+        frames=list(self.r.frames)
+        self.log(f'#{i} {a.kind} {a.target} 目标 {a.when}，暂停确认 '+self.state())
+        self.stroke(self.io,*self.gestures(a)[-1][:3])
+        for _ in range(6):
+            time.sleep(.050)
+            self.snapshot()
+            if not self.h.paused or self.h.tick!=pre.tick:
+                raise RuntimeError('确认期间时间发生变化，无法核实生效帧')
+            if a.kind=='deploy' and pre.dp>self.h.dp:break
+            if a.kind=='retreat' and self.h.dp>pre.dp:break
+            if a.kind=='skill' and not selected(self.im):break
+        self.log.save(f'{i:02}-after',self.im)
+        if a.kind=='deploy':
+            ok=pre.dp>self.h.dp and (a.cost is None or pre.dp-self.h.dp==a.cost)
+            evidence=f'扣费 {pre.dp-self.h.dp}'
+        elif a.kind=='retreat':
+            ok=self.h.dp>pre.dp
+            evidence=f'返费 {self.h.dp-pre.dp}'
+        else:
+            ok=not selected(self.im)
+            evidence='技能面板关闭，内部结算帧未独立验证' if ok else '技能面板仍打开'
+        delta=[f-a.frame for f in frames] if a.frame is not None and not self.estimated else None
+        by_fee=getattr(self.r,"fee_only",False) is True
+        record=dict(step=i,op=a.kind,name=a.name,tile=a.tile,target=a.when,confirmation=None if self.estimated or by_fee else frames,
+                    estimated=frames[0] if self.estimated else None,ambiguous=len(frames)>1 or self.estimated,
+                    observed_dp=[pre.dp,pre.tick],delta=delta,evidence=evidence,
+                    verified=bool(ok and not by_fee and a.kind!='skill' and pre.dp!=self.h.dp and len(frames)==1 and not self.estimated),accepted=bool(ok))
+        self.data.append(record)
+        if hasattr(self.log,'path'):
+            (self.log.path/'effects.json').write_text(json.dumps(self.data,ensure_ascii=False,indent=2),encoding='utf8')
+        self.log(f'#{i} {self.state()} {evidence}')
+        if not ok:raise RuntimeError('生效证据不足，未继续')
+
+def execute_effects(io,plan,log):
+    steps=compile_plan(plan)
+    s=Seeker(io,plan,log)
+    if s.estimated and any(a.dp is not None and a.tick for a in steps):
+        raise ValueError('估时模式不支持条内位置，请用帧或整数费')
+    if not s.estimated and not plan.get('allow_ambiguous',False):
+        from ruler import matches
+        for a in steps:
+            if a.frame is not None and a.frame>=s.r.offset:
+                candidates=matches(a.frame-s.r.offset)
+                if len(candidates)>1:
+                    raise ValueError('同显不可分辨：'+label(f+s.r.offset for f in candidates)+'，尚未操作')
+    for i,a in enumerate(steps,1):
+        if a.kind=='slow_point':
+            log(f'#{i} 子弹时间选点修改 → {a.slow_label}')
+            continue
+        s.deadline=time.monotonic()+integer(plan.get('timeout',240),1,7200)
+        log(f'#{i} 准备 {a.target} · 目标生效 {a.when}')
+        log.save(f'{i:02}-before',s.im)
+        io.begin_action()
+        try:
+            s.aim(a)
+            s.commit(i,a)
+        except Exception:
+            log.save(f'{i:02}-stop',s.im)
+            try:io.end_action()
+            except Exception as exc:log(f'停止时未复位：{exc}')
+            raise
+        else:io.end_action()
+    if not plan.get('pause_end',True):s.toggle(False)
+    log.save('end',s.im)
+    log('操作序列已发完，请核对 effects.json 和逐步截图')

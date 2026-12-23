@@ -1,0 +1,50 @@
+{
+  "stage": "0-2",
+  "stage_initial_dp": 10,
+  "initial_dp": 12,
+  "practice": true,
+  "pause_end": true,
+  "check_refund": true,
+  "cards": {
+    "月见夜": [
+      0.582,
+      0.924
+    ]
+  },
+  "units": {
+    "月见夜": {
+      "observed": {
+        "cost": 14
+      },
+      "potential": 6,
+      "full_trust": true
+    }
+  },
+  "actions": [
+    [
+      {
+        "dp": 16,
+        "tick": 6
+      },
+      "deploy",
+      "月见夜",
+      2,
+      3,
+      "R"
+    ],
+    [
+      1400,
+      "skill",
+      "月见夜"
+    ],
+    [
+      1500,
+      "retreat",
+      "月见夜"
+    ]
+  ],
+  "portraits": {
+    "月见夜": "FhMQCRAQCA8PDgUTCxEbEREVExEbWGFOExUOBhEPCRQPCQQRBxkvIBATEg8TVmxaFRMKCg8QDxERBQcSEBc/Sw8QEREZTltRHBAMDA0RDgsSDw0QEBxPVx0NDw8qOVQ2FxINCgwPDAsXEg8NDRMoOzoNDiMPNUNBEBkRCAsLDgcVEg8METE4LSYSDQ0KLT0zERcNBw8KIwYEEAsKNS4xOTAvGgsVNFJMFBcMCQ8PHAsIBgssWFtaW1tiFwoTNkxLHBUMCgshIQwJCiBgbm9tbm9YCgwbQ2BiHBEQDxE2NQ4MFE1tb29ubWolCxAiV2JbHwwQDA9DORQiOFNzbm5rYC8VDxs1LCgxIwwPCw8wPxs/RlhxbG1tYWIkEhskIh4xHRkZCgo4TSNRUkJnaGttaEk6FyMcGhwxGBINDQ0cVC5eXlhiampraWUpPx4YGCFEIBENDA8TPUtdYFhOUE9VXGFcUhgYFC4tGBALEAsTFkFZTkBTWVxPZWZmNSQXDxsZDA8KEg8TGSdUWldHSVldZWVLNhkWJC4jCw0YEhERGCQxVllYWl9dYFI7NhUoLR0+"
+  },
+  "team": "3"
+}
