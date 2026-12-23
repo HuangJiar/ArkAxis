@@ -218,7 +218,7 @@ class Studio:
                     '场上干员' if tile else '底栏最右头像',','.join(map(str,tile or [])),''))
                 continue
             warning=self.warning(i)
-            self.tree.insert('','end',iid=str(i),tags=('uncertain',) if warning else (),values=(i+1,('△ ' if warning else '')+pretty(a['at']),OPS.get(a['op'],a['op'])+(' · 后减速' if a.get('slow_after') else ''),a['name'],','.join(map(str,tile)),FACES.get(a['face']) if a['op']=='deploy' else ''))
+            self.tree.insert('','end',iid=str(i),tags=('uncertain',) if warning else (),values=(i+1,('△ ' if warning else '')+pretty(a['at']),OPS.get(a['op'],a['op'])+(' · 后逐帧' if a.get('step_after') else ' · 后减速' if a.get('slow_after') else ''),a['name'],','.join(map(str,tile)),FACES.get(a['face']) if a['op']=='deploy' else ''))
         self.index=max(0,min(self.index,len(self.plan['actions'])-1))
         if self.plan['actions']:
             self.tree.selection_set(str(self.index));self.tree.see(str(self.index))
@@ -269,7 +269,7 @@ class Studio:
         a,b=point(project(m,*s.tile,False))
         c.create_oval(a-r,b-r,a+r,b+r,outline='#ffd765',width=3)
         msg=f'{s.target}  ·  生效 {s.when}  ·  '+'选人提前量 '+str(s.slow_lead)+' 帧'
-        if self.plan.get('clock')!='time':msg+='  ·  '+('全程减速 ' if s.slow_before else '减速 ')+s.slow_label
+        if self.plan.get('clock')!='time':msg+='  ·  '+('逐帧 ' if s.step_before else '全程减速 ' if s.slow_before else '减速 ')+s.slow_label
         warning=self.warning(self.index)
         if warning:msg+='\n△ '+warning
         if s.kind=='deploy':
@@ -327,7 +327,7 @@ class Studio:
         actions=self.plan['actions']
         a={} if add else expand(actions[self.index])
         def apply(t,lead,hold):
-            item=dict(op='wait',at=parse(t),lead=int(lead),slow_after=hold)
+            item=dict(op='wait',at=parse(t),lead=int(lead),**hold)
             compile_plan(dict(self.plan,actions=[item]),False)
             if add:
                 self.index=min(len(actions),self.index+1)
@@ -335,7 +335,7 @@ class Studio:
             else:actions[self.index]=item
         self.dialog('空操作'+(' · 插在当前行之后' if add else ''),
             [('时机  3+0 或 F120',pretty(a.get('at',dict(dp=3,tick=0)))),
-             ('选人提前量  0 自动，9～60',a.get('lead',self.plan.get('lead',0)))],apply,slow_after=a.get('slow_after',False))
+             ('选人提前量  0 自动，9～60',a.get('lead',self.plan.get('lead',0)))],apply,after=a)
     def slow_dialog(self,add=False):
         tile=None if add else self.plan['actions'][self.index].get('tile')
         x,y=tile or ('','')
@@ -481,7 +481,7 @@ class Studio:
     def remove(self):
         if self.plan['actions'] and messagebox.askyesno('删除动作','从当前草稿移除该操作？'):
             self.plan['actions'].pop(self.index);self.refresh()
-    def dialog(self,title,fields,apply,*,slow_after=None):
+    def dialog(self,title,fields,apply,*,after=None):
         self.cancel_tile()
         w=tk.Toplevel(self.root);w.configure(bg=PAPER);w.title(title);w.transient(self.root);w.grab_set()
         w.geometry(f'+{self.root.winfo_rootx()+self.px(250)}+{self.root.winfo_rooty()+self.px(80)}')
@@ -492,13 +492,15 @@ class Studio:
             t=tk.StringVar(value=str(v));values.append(t)
             widget=ttk.Combobox(w,values=choices[0],state='normal' if len(choices)>1 and choices[1] else 'readonly',textvariable=t,width=22) if choices else ttk.Entry(w,textvariable=t,width=24)
             widget.grid(row=i,column=1,padx=self.px(15))
-        if slow_after is not None:
-            hold=tk.BooleanVar(w,value=slow_after)
-            ttk.Checkbutton(w,text='此操作后一直保持子弹时间',variable=hold).grid(
-                row=len(fields),column=0,sticky='w',padx=self.px(12))
+        if after is not None:
+            mode=tk.StringVar(w,value='step' if after.get('step_after') else 'slow' if after.get('slow_after') else '')
+            ttk.Label(w,text='此操作后：').grid(row=len(fields),column=0,sticky='w',padx=self.px(14))
+            for offset,(text,value) in enumerate([('保持子弹时间','slow'),('逐帧过时间','step')],1):
+                ttk.Checkbutton(w,text=text,variable=mode,onvalue=value,offvalue='').grid(
+                    row=len(fields)+offset,column=0,sticky='w',padx=self.px(14),pady=self.px(4))
         def confirm(e=None):
             args=[t.get().strip() for t in values]
-            if slow_after is not None:args.append(hold.get())
+            if after is not None:args.append(dict(slow_after=mode.get()=='slow',step_after=mode.get()=='step'))
             try:apply(*args)
             except Exception as ex:messagebox.showerror('请检查',str(ex),parent=w);return
             w.destroy()
@@ -508,7 +510,7 @@ class Studio:
                 return
             self.refresh();self.describe()
         w.bind('<Return>',confirm);w.bind('<Escape>',lambda _:w.destroy())
-        ttk.Button(w,text='确定',style='Go.TButton',command=confirm).grid(row=len(fields),column=1,pady=self.px(14))
+        ttk.Button(w,text='确定',style='Go.TButton',command=confirm).grid(row=len(fields),column=1,rowspan=3 if after is not None else 1,pady=self.px(14))
     def edit(self,add=False,binding=None,target_tile=None,target_kind='skill',card_name=''):
         self.cancel_tile()
         if not add and not self.plan['actions']:return
@@ -522,7 +524,7 @@ class Studio:
         x,y=a.get('tile',('',''))
         def apply(t,op,n,x,y,face,cost,lead,hold):
             if op=='空操作' and not (binding or card_name):
-                item=dict(op='wait',at=parse(t),lead=int(lead),slow_after=hold)
+                item=dict(op='wait',at=parse(t),lead=int(lead),**hold)
                 compile_plan(dict(self.plan,actions=[item]),False)
                 if add:self.index=len(self.plan['actions']);self.plan['actions'].append(item)
                 else:self.plan['actions'][self.index]=item
@@ -532,7 +534,7 @@ class Studio:
                 used={expand(item)['name'] for item in self.plan['actions']}|set(self.plan.get('cards',{}))
                 n=next(f'@卡片{i}' for i in range(1,len(used)+2) if f'@卡片{i}' not in used)
             b=copy.deepcopy(a)
-            b.update(at=parse(t),op=kind_alias[op],name=n,lead=int(lead),slow_after=hold)
+            b.update(at=parse(t),op=kind_alias[op],name=n,lead=int(lead),**hold)
             if x or y:b['tile']=[int(x),int(y)]
             elif op=='部署' and add:
                 if cost:int(cost)
@@ -566,19 +568,19 @@ class Studio:
             self.dialog(f'部署到 ({x}, {y})',[
                 ('时机  F120 或 16+6',pretty(a['at'])),('选择卡片或输入名称，可留空','',options,True),
                 ('朝向（箱子选无）','右',list(FACES.values())),('部署费用  可留空','')],
-                lambda t,n,face,cost,hold:apply(t,'部署',n,str(x),str(y),face,cost,'0',hold),slow_after=False)
+                lambda t,n,face,cost,hold:apply(t,'部署',n,str(x),str(y),face,cost,'0',hold),after=a)
             return
         if target_tile is not None or (not add and not a['name'] and a['op']!='deploy'):
             self.dialog('按格位操作',[
                 ('时机  F120 或 16+6',pretty(a['at'])),('动作',OPS[a['op']],['技能','撤退']),
                 ('列 x  从左起 0',x),('行 y  从上起 0',y),
                 ('选人提前量  0 自动，9～60',a.get('lead',self.plan.get('lead',0)))],
-                lambda t,op,x,y,lead,hold:apply(t,op,'',x,y,'无','',lead,hold),slow_after=a.get('slow_after',False))
+                lambda t,op,x,y,lead,hold:apply(t,op,'',x,y,'无','',lead,hold),after=a)
             return
         self.dialog('添加操作' if add else '编辑操作',[
             ('时机  F120 或 16+6 或 16+20%',pretty(a['at'])),('动作',OPS[a['op']],list(OPS.values())),
             ('选择卡片或输入名称，可留空',a['name'],options,True),('列 x  新部署留空可点地图' if add else '列 x  从左起 0',x),('行 y  从上起 0',y),('朝向（箱子选无）',FACES[a['face']],list(FACES.values())),
-            ('部署费用  可留空',a.get('cost','')),('选人提前量  0 自动，9～60',a.get('lead',self.plan.get('lead',0)))],apply,slow_after=a.get('slow_after',False))
+            ('部署费用  可留空',a.get('cost','')),('选人提前量  0 自动，9～60',a.get('lead',self.plan.get('lead',0)))],apply,after=a)
     def new(self):
         if self.discard():self.options(True)
     def options(self,new=False):

@@ -32,8 +32,20 @@ class WaitTests(unittest.TestCase):
         app.refresh()
         app.wait_dialog(True)
         w=next(c for c in root.winfo_children() if isinstance(c,tk.Toplevel))
-        check=next(c for c in w.winfo_children() if isinstance(c,ttk.Checkbutton))
+        checks={c.cget('text'):c for c in w.winfo_children() if isinstance(c,ttk.Checkbutton)}
+        check=checks['保持子弹时间']
+        single=checks['逐帧过时间']
+        self.assertLess(check.grid_info()['row'],single.grid_info()['row'])
         check.invoke()
+        single.invoke()
+        self.assertFalse(check.instate(['selected']))
+        self.assertTrue(single.instate(['selected']))
+        single.invoke()
+        self.assertFalse(single.instate(['selected']))
+        self.assertFalse(check.instate(['selected']))
+        single.invoke()
+        check.invoke()
+        self.assertFalse(single.instate(['selected']))
         w.grid_slaves(row=2,column=1)[0].invoke()
         self.assertTrue(app.steps[0].slow_after)
         self.assertEqual(app.steps[0].kind,'wait')
@@ -123,3 +135,68 @@ class WaitTests(unittest.TestCase):
             with self.assertRaises(InterruptedError):
                 execute_effects(io,resume_plan(plan(wait(3,0,True),wait(0)),1),Log())
         select.assert_called_once()
+
+    def test_step_resume_and_validation(self):
+        p=plan(dict(wait(0),step_after=True),dict(op='slow_point',tile=[2,3]),wait(1),wait(2))
+        a,b=compile_plan(resume_plan(p,2))
+        self.assertTrue(a.step_before)
+        self.assertFalse(a.slow_before)
+        self.assertEqual(a.slow_tile,(2,3))
+        self.assertFalse(b.step_before)
+        p['actions'][0]['slow_after']=True
+        with self.assertRaisesRegex(ValueError,'不能同时'):compile_plan(p)
+        with self.assertRaisesRegex(ValueError,'不能同时'):compile_plan(resume_plan(p,2))
+        p['actions'][0]['step_after']='false'
+        with self.assertRaisesRegex(ValueError,'布尔值'):compile_plan(p)
+
+    def step_seeker(self):
+        s=Seeker.__new__(Seeker)
+        s.plan=plan(dict(wait(0,1),step_after=True),wait(0,28))
+        s.h=hud(0,1)
+        s.r=Ruler(s.plan,s.h)
+        s.estimated=False
+        s.deadline=time.monotonic()+120
+        s.log=Log()
+        s.im=None
+        s.io=Mock()
+        s.afa_tap=Mock()
+        s.clear_slow_panel=Mock()
+        s.toggle=Mock()
+        s.wait_slow=Mock()
+        return s,compile_plan(s.plan)[1]
+
+    @patch('effect.time.sleep')
+    @patch('effect.pointing',return_value=False)
+    def test_step_only_R(self,*_):
+        s,a=self.step_seeker()
+        ticks=iter([1,1,*range(2,29)])
+        def observe():
+            s.h=hud(0,next(ticks))
+            s.r.observe(s.h)
+        s.snapshot=observe
+        with patch('effect.selected',side_effect=lambda _:s.afa_tap.called):
+            s.aim(a)
+        self.assertEqual(s.io.press.call_count,28)
+        self.assertTrue(all(call.args[0]==ord('R') for call in s.io.press.call_args_list))
+        s.clear_slow_panel.assert_called_once_with(a)
+        s.toggle.assert_not_called()
+        s.wait_slow.assert_not_called()
+        s.io.space.assert_not_called()
+        s.io.press.reset_mock()
+        s.aim(a)
+        s.io.press.assert_not_called()
+
+    @patch('effect.time.sleep')
+    @patch('effect.selected',return_value=True)
+    @patch('effect.pointing',return_value=False)
+    def test_step_stall_and_skip(self,*_):
+        s,a=self.step_seeker()
+        s.snapshot=Mock()
+        with self.assertRaisesRegex(RuntimeError,'未见进展'):s.reach(a,True)
+        self.assertEqual(s.io.press.call_count,24)
+        def jump():
+            s.h=hud(0,3)
+            s.r.observe(s.h)
+        s.snapshot=jump
+        with self.assertRaisesRegex(RuntimeError,'跨帧'):s.reach(a,True)
+        s.toggle.assert_not_called()

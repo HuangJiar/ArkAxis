@@ -76,6 +76,8 @@ class Action:
     slow_point:tuple=RIGHTMOST
     slow_before:bool=False
     slow_after:bool=False
+    step_before:bool=False
+    step_after:bool=False
     @property
     def slow_lead(self):
         return self.lead or 24
@@ -131,6 +133,7 @@ def resume_plan(plan, index):
     deployed = set(active) | set(plan.get('_resume', {}).get('deployed', []))
     slow = plan.get('_resume', {}).get('slow_tile')
     hold = plan.get('_resume', {}).get('slow_before',False)
+    single = plan.get('_resume', {}).get('step_before',False)
     stop = plan.get('_resume', {}).get('stop')
     end = len(actions)
     found = False
@@ -147,7 +150,9 @@ def resume_plan(plan, index):
             found = True
             continue
         # Only reconstruct state. Earlier cards need not be bound or visible.
-        if kind!='slow_point':hold=item.get('slow_after',False)
+        if kind!='slow_point':
+            hold=item.get('slow_after',False)
+            single=item.get('step_after',False)
         name = item.get('name','')
         if kind == 'slow_point':
             slow = item.get('tile')
@@ -164,7 +169,7 @@ def resume_plan(plan, index):
     out = deepcopy(dict(plan, actions=actions[index:end], on_field=active,
                         clock='bar', sync='opening', start_frame=0,
                         _resume=dict(first=start+index, slow_tile=slow,
-                                     deployed=sorted(deployed), stop=stop, slow_before=hold)))
+                                     deployed=sorted(deployed), stop=stop, slow_before=hold, step_before=single)))
     for key in ('initial_dp','natural_at_start','stage_initial_dp'):
         out.pop(key,None)
     if stop:
@@ -204,6 +209,7 @@ def compile_plan(plan, require=True):
             slow_tile=tuple(resume['slow_tile'])
             slow_point=coord(project(m,*slow_tile,False))
     hold=resume.get('slow_before',False)
+    single=resume.get('step_before',False)
     for idx,item in enumerate(plan['actions'],first_step(plan)):
         try:
             opts=unpack_action(item)
@@ -287,10 +293,16 @@ def compile_plan(plan, require=True):
                 if kind=='retreat':active.pop(name,None)
             early=integer(opts.get('deploy_lead',plan.get('deploy_lead',DEPLOY_LEAD)),1,10)
             after=opts.get('slow_after',False)
-            if type(after) is not bool or type(hold) is not bool:raise ValueError('slow_after 必须是布尔值')
-            if speed=='time' and (hold or after):raise ValueError('持续子弹时间需要费用尺模式')
-            steps.append(Action(name,kind,tuple(tile),face,frame,dp,tick,lead,path,cost,early,slow_tile,slow_point,hold,after))
-            hold=after
+            step_after=opts.get('step_after',False)
+            if any(type(v) is not bool for v in (hold,single,after,step_after)):
+                raise ValueError('slow_after 和 step_after 必须是布尔值')
+            if (hold and single) or (after and step_after):
+                raise ValueError('保持子弹时间与逐帧过时间不能同时开启')
+            if speed=='time' and (hold or single or after or step_after):
+                raise ValueError('保持子弹时间和逐帧过时间需要费用尺模式')
+            steps.append(Action(name,kind,tuple(tile),face,frame,dp,tick,lead,path,cost,early,
+                                slow_tile,slow_point,hold,after,single,step_after))
+            hold,single=after,step_after
         except (ValueError,KeyError,TypeError) as exc:
             raise ValueError(f'第 {idx} 步：{exc}') from exc
     if require and all(a.kind=='slow_point' for a in steps):raise ValueError('轴中缺少战斗操作')

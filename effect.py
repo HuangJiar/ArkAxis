@@ -106,12 +106,12 @@ class Seeker:
             if time.monotonic()>self.deadline or (not self.estimated and time.monotonic()-self.last_change>2):
                 self.toggle(True)
                 raise RuntimeError('等候超时或费用条停滞')
-    def step(self,slow,remaining):
+    def step(self,slow,remaining,*,single=False):
         # A pulse can advance zero or more than one frame. Always re-read it.
         if not self.h.paused:raise RuntimeError('逐步逼近需要暂停')
         self.resume_at=time.monotonic()
         if slow:
-            key='R' if remaining==1 else 'T'
+            key='R' if single or remaining==1 else 'T'
             self.io.press(ord(key),.040)
             time.sleep(.32)
             self.snapshot()
@@ -149,6 +149,25 @@ class Seeker:
         while True:
             d=self.r.distance(a)
             if d<=0:break
+            if a.step_before:
+                if not slow or not self.h.paused:
+                    raise RuntimeError('逐帧推进需要在暂停中选人')
+                if time.monotonic()>self.deadline:raise RuntimeError('逐帧等待超时，保持暂停')
+                if pulses>=24:raise RuntimeError('连续 24 次逐帧点动未见进展，保持暂停')
+                prior=self.h.tick
+                before=self.r.frames
+                self.step(True,d,single=True)
+                if not selected(self.im) or pointing(self.im):
+                    raise RuntimeError('逐帧点动后选人面板异常，保持暂停')
+                pulses=pulses+1 if self.h.tick==prior else 0
+                # Early cycles can go straight from tick 28 to 0.
+                if self.r.fee_only:
+                    jumped=(self.h.tick-prior)%self.r.cycle>1 and (prior,self.h.tick)!=(28,0)
+                else:
+                    jumped=self.r.frames[0]-before[-1]>1
+                if jumped:
+                    raise RuntimeError('逐帧点动检测到跨帧，保持暂停')
+                continue
             if slow and a.dp is not None and d>2:
                 # A debit can move the target away again during a T/R pulse.
                 if time.monotonic()>self.deadline:raise RuntimeError('等待费用变化超时，保持暂停')
@@ -327,7 +346,7 @@ class Seeker:
             raise RuntimeError('未识别到选人面板，请检查 AFA 是否运行且 W 绑定暂停选中，未确认')
         if gap:
             self.log(f'已暂停选中，子弹时间剩余 {gap} 帧 '+self.state())
-            if gap>2:
+            if gap>2 and not a.step_before:
                 self.toggle(False)
                 self.wait_slow(a)
                 if not selected(self.im) or pointing(self.im):
@@ -346,7 +365,8 @@ class Seeker:
         falling=a.dp is not None and self.h.dp>a.dp
         if falling:self.log(f'当前 {self.h.dp} 费，等待回落到 {a.when}')
         slowed=gap is not None and gap>a.slow_lead
-        if gap is not None and gap>0 and (a.slow_before or gap<=a.slow_lead):
+        if gap is not None and gap>0 and (a.slow_before or a.step_before or gap<=a.slow_lead):
+            if a.step_before:self.log('上一步指定逐帧过时间，暂停选人后仅用 AFA R 推进')
             if a.slow_before:self.log('上一步指定持续子弹时间，暂停选人后再推进')
             if not self.h.paused:raise RuntimeError('短间隔操作需要从暂停开始')
             self.select_paused(a,gap)
