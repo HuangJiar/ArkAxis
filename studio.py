@@ -18,6 +18,7 @@ from hud import Reader
 from cards import encode, locate
 import bridge
 import portraits
+import card_manager
 from plan import unpack_action, deployment_mode
 from ruler import hint,Ruler,economy,label,matches,fee_only,stage_base
 import threading, queue, tempfile
@@ -135,6 +136,7 @@ class Studio:
         btn(r,'读取游戏',self.capture,'Go.TButton')
         btn(r,'打开截图',self.picture)
         btn(r,'按名绑定',self.bind_names)
+        btn(r,'卡片管理',self.manage_cards)
         ttk.Checkbutton(r,text='显示格位',variable=self.grid,command=self.draw).pack(side='left',padx=8)
         ttk.Checkbutton(r,text='点头像时记住外观',variable=self.auto).pack(side='left')
         self.cv=tk.Canvas(left,bg='#111b25',highlightthickness=0,cursor='crosshair',width=1,height=1)
@@ -282,6 +284,10 @@ class Studio:
             else:msg+='\n请点底栏中对应干员的脸部'
         self.detail.config(text=msg)
     @safe
+    def manage_cards(self):
+        self.cancel_tile()
+        card_manager.Manager(self)
+    @safe
     def bind_names(self):
         if self.image is None:raise ValueError('请先读取游戏或打开截图')
         pending=[]
@@ -422,8 +428,8 @@ class Studio:
         self.image=client.grab();self.source='游戏快照 '+datetime.datetime.now().strftime('%H:%M:%S')
         self.describe();self.draw()
     @safe
-    def picture(self):
-        f=filedialog.askopenfilename(filetypes=[('截图','*.png *.jpg *.jpeg *.bmp')])
+    def picture(self,parent=None):
+        f=filedialog.askopenfilename(parent=parent or self.root,filetypes=[('截图','*.png *.jpg *.jpeg *.bmp')])
         if f:self.setimage(f,'本地截图');self.draw()
     @safe
     def open(self):
@@ -465,7 +471,7 @@ class Studio:
             k,v,*choices=field
             ttk.Label(w,text=k).grid(row=i,column=0,padx=self.px(14),pady=self.px(8),sticky='w')
             t=tk.StringVar(value=str(v));values.append(t)
-            widget=ttk.Combobox(w,values=choices[0],state='readonly',textvariable=t,width=22) if choices else ttk.Entry(w,textvariable=t,width=24)
+            widget=ttk.Combobox(w,values=choices[0],state='normal' if len(choices)>1 and choices[1] else 'readonly',textvariable=t,width=22) if choices else ttk.Entry(w,textvariable=t,width=24)
             widget.grid(row=i,column=1,padx=self.px(15))
         def confirm(e=None):
             try:apply(*[t.get().strip() for t in values])
@@ -478,16 +484,18 @@ class Studio:
             self.refresh();self.describe()
         w.bind('<Return>',confirm);w.bind('<Escape>',lambda _:w.destroy())
         ttk.Button(w,text='确定',style='Go.TButton',command=confirm).grid(row=len(fields),column=1,pady=self.px(14))
-    def edit(self,add=False,binding=None,target_tile=None,target_kind='skill'):
+    def edit(self,add=False,binding=None,target_tile=None,target_kind='skill',card_name=''):
         self.cancel_tile()
         if not add and not self.plan['actions']:return
         a=expand(self.plan['actions'][self.index]) if not add else dict(at=0,op='deploy',name='',face='R')
         if a['op']=='slow_point':return self.slow_dialog()
+        if card_name:a['name']=card_name
         if binding:a['name']=binding[2]
+        options=card_manager.names(self.plan)
         if target_tile is not None:a.update(op=target_kind,tile=target_tile)
         x,y=a.get('tile',('',''))
         def apply(t,op,n,x,y,face,cost,lead):
-            if binding and op!='部署':raise ValueError('从头像添加只支持部署')
+            if (binding or card_name) and op!='部署':raise ValueError('从头像添加只支持部署')
             if not n and op=='部署':
                 used={expand(item)['name'] for item in self.plan['actions']}|set(self.plan.get('cards',{}))
                 n=next(f'@卡片{i}' for i in range(1,len(used)+2) if f'@卡片{i}' not in used)
@@ -512,24 +520,19 @@ class Studio:
                 for key in ('drop','select'):b.pop(key,None)
             if b['op']!=a['op']:b.pop('button',None)
             old=a['name']
-            if not add and op=='部署' and old.startswith('@卡片') and n!=old:
-                if n in self.plan.get('cards',{}) or n in self.plan.get('portraits',{}):
-                    raise ValueError('新名字已有头像或卡位，请核对后再修改')
-                for key in ('cards','portraits','units','on_field'):
-                    mapping=self.plan.get(key,{})
-                    if old in mapping:mapping[n]=mapping.pop(old)
-                for action in self.plan['actions']:
-                    key=2 if isinstance(action,list) else 'name'
-                    if expand(action)['name']==old:action[key]=n
-            elif n!=old:b.pop('card',None);b.pop('slot',None)
-            if binding:
+            if not add and op=='部署' and old.startswith('@卡片') and n!=old and n not in options:
+                card_manager.rename(self.plan,old,n)
+            elif n!=old:
+                for key in ('card','slot','count'):b.pop(key,None)
+            if binding and (n not in options or messagebox.askyesno(
+                    '更新头像',f'重新绑定「{n}」所有同名部署的头像？选择否将沿用已有卡片。',parent=self.root)):
                 self.plan.setdefault('cards',{})[n]=binding[0]
                 self.plan.setdefault('portraits',{})[n]=binding[1]
             if add:self.index=len(self.plan['actions']);self.plan['actions'].append(b)
             else:self.plan['actions'][self.index]=b
         if target_tile is not None and target_kind=='deploy':
             self.dialog(f'部署到 ({x}, {y})',[
-                ('时机  F120 或 16+6',pretty(a['at'])),('干员名可留空，稍后点头像',''),
+                ('时机  F120 或 16+6',pretty(a['at'])),('选择卡片或输入名称，可留空','',options,True),
                 ('朝向（箱子选无）','右',list(FACES.values())),('部署费用  可留空','')],
                 lambda t,n,face,cost:apply(t,'部署',n,str(x),str(y),face,cost,'0'))
             return
@@ -542,7 +545,7 @@ class Studio:
             return
         self.dialog('添加操作' if add else '编辑操作',[
             ('时机  F120 或 16+6 或 16+20%',pretty(a['at'])),('动作',OPS[a['op']],list(OPS.values())),
-            ('干员名可留空，技能和撤退只需格位',a['name']),('列 x  新部署留空可点地图' if add else '列 x  从左起 0',x),('行 y  从上起 0',y),('朝向（箱子选无）',FACES[a['face']],list(FACES.values())),
+            ('选择卡片或输入名称，可留空',a['name'],options,True),('列 x  新部署留空可点地图' if add else '列 x  从左起 0',x),('行 y  从上起 0',y),('朝向（箱子选无）',FACES[a['face']],list(FACES.values())),
             ('部署费用  可留空',a.get('cost','')),('选人提前量  0 自动，9～60',a.get('lead',self.plan.get('lead',0)))],apply)
     def new(self):
         if self.discard():self.options(True)
