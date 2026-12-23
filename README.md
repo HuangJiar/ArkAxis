@@ -13,11 +13,11 @@
 
 ## 开发与打包
 
-在 Windows 上用「启动.cmd」完成环境初始化后，在项目根目录运行以下命令。
+在 Windows 上用「启动.cmd」完成环境初始化、配置 MAA 资源并重启后，在项目根目录运行以下命令。
 
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 -m unittest
 .\.venv\Scripts\python.exe -X utf8 make_release.py
 ```
 
-部分回放测试需要本地演习截图或 ArkLab，缺少时会跳过。发行包生成在 `dist/ArkAxis.zip`，仅含运行文件、文档、空路径配置和示例轴。
+部分回放测试需要本地演习截图、游戏数据或 ArkLab，缺少时会跳过。发行包生成在 `dist/ArkAxis.zip`，仅含运行文件、文档、空路径配置和示例轴。

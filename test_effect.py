@@ -4,7 +4,7 @@ from pathlib import Path
 import json
 import cv2 as cv
 from plan import compile_plan,ROOT
-from test_axis import Log,Mock,example
+from test_axis import Log,Mock,example,LOG
 from hud import Reader,Hud
 from ruler import Ruler,display,matches,hint,economy
 from effect import Seeker,execute_effects,pointing
@@ -44,8 +44,7 @@ class RulerTests(ut.TestCase):
         self.assertEqual(Ruler(p,sample(12,19)).distance(a),107)
         p['actions'][0][0]=120
         self.assertIn('F121',hint(p,compile_plan(p)[0]))
-        with self.assertRaisesRegex(ValueError,'同显'):
-            execute_effects(Mock('00-start'),p,Log())
+    @ut.skipUnless((LOG/'00-start.jpg').exists(),'需要本机截图')
     def test_stop_on_ambiguous(self):
         p=example()
         p['actions'][0][0]=120
@@ -91,6 +90,7 @@ class RulerTests(ut.TestCase):
         self.assertEqual(c.frames,(38,))
         self.assertEqual(Ruler(dict(stage='0-2',sync='anchor',start_frame=330),sample(12,29)).frames,(330,))
     def test_no_natural_dp(self):
+        if economy('OR-MO-1')[0] is None:self.skipTest('需要 OR-MO-1 关卡数据')
         with self.assertRaisesRegex(ValueError,'精准模式'):Ruler(dict(stage='OR-MO-1'),sample(50,0))
     @ut.skipUnless(TRIAL.exists(),'需要本机记录')
     def test_trace(self):
