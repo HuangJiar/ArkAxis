@@ -2,7 +2,7 @@
 import json, time, datetime, sys, traceback
 import cv2 as cv
 from pathlib import Path
-from plan import ROOT, compile_plan, integer, deployment_mode
+from plan import first_step, ROOT, compile_plan, integer, deployment_mode
 from hud import Reader
 
 
@@ -60,8 +60,11 @@ def run(plan,armed_log=None):
     try:
         (log.path/'plan.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2),encoding='utf8')
         steps=compile_plan(plan)
-        if any(a.kind=='deploy' for a in steps):log(deployment_mode(plan))
-        for i,a in enumerate(steps,1):
+        if plan.get('_resume'):
+            log(f'从第 {first_step(plan)} 步按费用续打 · 初始选点 {steps[0].slow_label}')
+            if plan['_resume'].get('stop'):log(plan['_resume']['stop'])
+        elif any(a.kind=='deploy' for a in steps):log(deployment_mode(plan))
+        for i,a in enumerate(steps,first_step(plan)):
             if a.kind=='slow_point':log(f'{i}. 子弹时间选点修改 → {a.slow_label}')
             else:log(f'{i}. {a.when} {a.name} {a.kind} {a.tile} {a.face}')
         mouse=plan.get('mouse','Seize')

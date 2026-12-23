@@ -7,7 +7,7 @@ import cv2 as cv
 from cards import locate,ready
 from hud import Reader
 from ruler import Ruler,label,Estimate
-from plan import compile_plan,integer,DEPLOY_LEAD
+from plan import first_step, compile_plan,integer,DEPLOY_LEAD
 
 def _dim_controls(im):
     h,w=im.shape[:2]
@@ -414,6 +414,11 @@ class Seeker:
 def execute_effects(io,plan,log):
     steps=compile_plan(plan)
     s=Seeker(io,plan,log)
+    resume=plan.get('_resume')
+    if resume:
+        first=next(a for a in steps if a.kind!='slow_point')
+        if selected(s.im):raise ValueError('续打前请退出选中面板，并保持游戏暂停')
+        if s.r.distance(first)<0:raise ValueError(f'续打目标 {first.when} 已过，当前 {s.state()}，尚未操作')
     if s.estimated and any(a.dp is not None and a.tick for a in steps):
         raise ValueError('估时模式不支持条内位置，请用帧或整数费')
     if not s.estimated and not plan.get('allow_ambiguous',False):
@@ -423,7 +428,7 @@ def execute_effects(io,plan,log):
                 candidates=matches(a.frame-s.r.offset)
                 if len(candidates)>1:
                     raise ValueError('同显不可分辨：'+label(f+s.r.offset for f in candidates)+'，尚未操作')
-    for i,a in enumerate(steps,1):
+    for i,a in enumerate(steps,first_step(plan)):
         if a.kind=='slow_point':
             log(f'#{i} 子弹时间选点修改 → {a.slow_label}')
             continue
@@ -440,6 +445,10 @@ def execute_effects(io,plan,log):
             except Exception as exc:log(f'停止时未复位：{exc}')
             raise
         else:io.end_action()
+    if resume and resume.get('stop'):
+        log.save('end',s.im)
+        log('停止：'+resume['stop']+'，保持暂停')
+        return
     if not plan.get('pause_end',True):s.toggle(False)
     log.save('end',s.im)
     log('操作序列已发完，请核对 effects.json 和逐步截图')

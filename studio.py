@@ -19,7 +19,7 @@ from cards import encode, locate
 import bridge
 import portraits
 import card_manager
-from plan import unpack_action, deployment_mode
+from plan import unpack_action, deployment_mode, resume_plan, first_step
 from ruler import hint,Ruler,economy,label,matches,fee_only,stage_base
 import threading, queue, tempfile
 
@@ -121,14 +121,15 @@ class Studio:
         top=tk.Frame(root,bg=INK);top.pack(fill='x')
         tk.Label(top,text='方舟操作轴  ·  生效帧',font=(font[0],-self.px(20),'bold'),bg=INK,fg='white').pack(side='left',padx=self.px(18),pady=self.px(13))
         self.title=tk.Label(top,bg=INK,fg='#90dfca',font=font)
-        self.title.pack(side='left')
         def btn(f,t,fn,style='TButton',side='left'):
             ttk.Button(f,text=t,command=fn,style=style).pack(side=side,padx=self.px(3),pady=self.px(3))
         self.btn=btn
-        btn(top,'准备执行  ›',self.live,'Go.TButton','right')
+        btn(top,'从选中操作执行',lambda:self.live(True),'Go.TButton','right')
+        btn(top,'从头执行',self.live,'Go.TButton','right')
         if bridge.lab_ready(bridge.LAB):btn(top,'ArkLab',self.lab,side='right')
         for label,fn in [('轴设置',self.options),('保存副本',self.save),('打开 JSON',self.open),('新建',self.new)]:
             btn(top,label,fn,side='right')
+        self.title.pack(side='left',fill='x',expand=True)
         main=tk.Frame(root,bg=PAPER);main.pack(fill='both',expand=True,padx=self.px(14),pady=self.px(12))
         left=ttk.Frame(main);left.pack(side='left',fill='both',expand=True)
         right=ttk.Frame(main,width=self.px(492));right.pack(side='right',fill='y',padx=(self.px(14),0));right.pack_propagate(False)
@@ -631,22 +632,36 @@ class Studio:
         runbutton.pack(side='left')
         self.btn(row,'导出轴',export)
     @safe
-    def live(self):
+    def live(self,from_selected=False):
         if self.pending_tile:raise ValueError('请先点地图完成部署，或按 Esc 取消')
-        steps=compile_plan(self.plan)
-        if self.plan.get('clock')!='time':stage_base(self.plan)
-        if self.plan.get('clock')!='time' and economy(self.plan['stage'])[1]!=30:raise ValueError('该关不支持普通费用尺。可在轴设置明确选择估时，帧数无法验证。')
-        if self.plan.get('clock')!='time' and self.plan.get('sync')!='relative' and not self.plan.get('allow_ambiguous',False):
+        plan=self.plan
+        if from_selected:
+            chosen=self.tree.selection()
+            if not chosen:raise ValueError('请先在右侧选中要续打的操作')
+            plan=resume_plan(plan,int(chosen[0]))
+        steps=compile_plan(plan)
+        if from_selected:
+            first=first_step(plan)
+            target=next(a for a in steps if a.kind!='slow_point')
+            summary=(f'续打第 {first}～{first+len(steps)-1} 步（含选中行）'
+                     f'\n首个操作：{target.target} {OPS[target.kind]} · {target.when}'
+                     f'\n子弹时间选点：{target.slow_label}。请先退出选中面板，核对场上状态。')
+            if plan['_resume']['stop']:summary+='\n'+plan['_resume']['stop']+'，保持暂停。'
+        else:
+            summary=deployment_mode(plan)
+        if plan.get('clock')!='time':stage_base(plan)
+        if plan.get('clock')!='time' and economy(plan['stage'])[1]!=30:raise ValueError('该关不支持普通费用尺。可在轴设置明确选择估时，帧数无法验证。')
+        if plan.get('clock')!='time' and plan.get('sync')!='relative' and not plan.get('allow_ambiguous',False):
             for i,a in enumerate(steps,1):
                 if a.frame is not None and len(matches(a.frame))>1:
                     raise ValueError(f'第 {i} 步费用条同显 {label(matches(a.frame))}，无法唯一确认。请调整时机，或在轴设置中允许同显时确认。')
-        if not messagebox.askokcancel('核对执行计划',f'{self.plan["stage"]}   {len(steps)} 步   '+('仅演习' if self.plan.get('practice',True) else '含正式战斗')+
-          '\n'+deployment_mode(self.plan)+
+        if not messagebox.askokcancel('核对执行计划',f'{plan["stage"]}   {len(steps)} 步   '+('仅演习' if plan.get('practice',True) else '含正式战斗')+
+          '\n'+summary+
           '\n请启动 AFA，W 绑定暂停选中，T 和 R 分别绑定 165 ms、30 ms 过帧。请勿移动鼠标。'+
-          ('\n估时模式，不能验证生效帧。' if self.plan.get('clock')=='time' else '\n纯费用轴，按当前费用和条内刻度确认。' if fee_only(self.plan) else '\n目标为暂停确认帧。开局推算要求还没有额外回费或扣费。')+
+          ('\n估时模式，不能验证生效帧。' if plan.get('clock')=='time' else '\n纯费用轴，按当前费用和条内刻度确认。' if fee_only(plan) else '\n目标为暂停确认帧。开局推算要求还没有额外回费或扣费。')+
           '\n请核对关卡和编队，暂停并保持 1 倍速。\n请先停止其他自动操作。不会替你选择关卡。\n\n确认管理员提示后切回游戏，按 F8 才会恢复执行。\nF10 急停，只停止工具，不会自动暂停游戏。'):return
         runpath=LOCAL/datetime.datetime.now().strftime('plan-%Y%m%d-%H%M%S-%f.json')
-        runpath.write_text(json.dumps(self.plan,ensure_ascii=False,indent=2),encoding='utf8')
+        runpath.write_text(json.dumps(plan,ensure_ascii=False,indent=2),encoding='utf8')
         rc=ctypes.windll.shell32.ShellExecuteW(None,'runas',str(Path(sys.executable).with_name('python.exe')),f'-X utf8 runner.py "local/{runpath.name}" --live',str(ROOT),1)
         if rc<=32:raise RuntimeError('未取得管理员授权，未启动')
         self.status.config(text='请看执行窗口。进入游戏按 F8 开始，F10 急停。')

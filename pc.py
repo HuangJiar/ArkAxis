@@ -37,7 +37,7 @@ class Client:
         self.pid = win32process.GetWindowThreadProcessId(self.h)[1]
         self.write = write
         if write and not ctypes.windll.shell32.IsUserAnAdmin():
-            raise RuntimeError('实操需要管理员权限，请在操作轴点「准备执行」并确认授权')
+            raise RuntimeError('实操需要管理员权限，请在操作轴点「从头执行」或「从选中操作执行」并确认授权')
         Toolkit.init_option(str(ROOT))
         self.dev = Win32Controller(self.h, getattr(Capture, capture),
                                    getattr(Input, mouse), Input.Seize)
