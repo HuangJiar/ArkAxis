@@ -78,7 +78,7 @@ def prepare_battle(io,plan,log):
     if h:
         if not h.paused:raise RuntimeError('战斗正在运行，请先暂停')
         if practice and not h.practice:raise RuntimeError('仅演习模式未识别到演习标志')
-        return
+        return plan
     if plan.get('_resume'):
         raise RuntimeError('从选中操作执行需要在关内暂停，不会点击开始行动')
     button=squad_button(im)
@@ -86,8 +86,6 @@ def prepare_battle(io,plan,log):
         log.save('entry-unknown',im)
         raise RuntimeError('请停在编队界面或已暂停的战斗画面，检查 MAA 的 Battle/StartButton 模板')
     exercise,point=button
-    if practice and not exercise:
-        raise RuntimeError('仅演习模式拒绝点击正式战斗，请先进入演习编队')
     io.begin_action()
     try:
         time.sleep(.15)
@@ -111,7 +109,7 @@ def prepare_battle(io,plan,log):
             sample=(h.dp,h.tick,h.practice)
             if previous==sample:
                 log(f'已确认开局暂停 · {h}')
-                return
+                return dict(plan,practice=exercise)
             previous=sample
         else:
             previous=None
@@ -157,8 +155,8 @@ def run(plan,armed_log=None):
             elif released and pc.gui.GetForegroundWindow()==io.h:
                 io.center()
                 log(f'输入 {mouse} 屏幕 {io.screen} 窗口 {pc.gui.GetWindowRect(io.h)} 鼠标 {pc.gui.GetCursorPos()}')
-                prepare_battle(io,plan,log)
-                execute(io,plan,log)
+                effective=prepare_battle(io,plan,log)
+                execute(io,effective,log)
                 return True
             time.sleep(.015)
         raise RuntimeError('等待 F8 超时')

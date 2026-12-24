@@ -37,13 +37,19 @@ class EntryTests(unittest.TestCase):
         io.end_action.assert_called_once()
 
     def test_refuse(self,_):
-        for plan,frame in [({},squad('Normal')),({},squad('Raid')),
+        for plan,frame in [
                            ({'_resume':{'first':2}},squad('Exercise')),
                            ({},np.zeros((720,1280,3),np.uint8))]:
             io=Mock()
             io.grab.return_value=frame
             with self.assertRaises(RuntimeError):prepare_battle(io,plan,Log())
             io.send.assert_not_called()
+
+    @patch('runner.Reader.read',return_value=Hud(10,1,True,False,1.))
+    def test_direct_start_still_checks_practice(self,*_):
+        io=Mock()
+        with self.assertRaisesRegex(RuntimeError,'演习标志'):prepare_battle(io,{},Log())
+        io.send.assert_not_called()
 
     def test_changed(self,_):
         io=Mock()
@@ -65,7 +71,10 @@ class EntryTests(unittest.TestCase):
         io.grab.return_value=squad('Normal')
         paused=Hud(10,1,True,False,1.)
         read.side_effect=[None,None,Hud(10,0,False,False,1.),paused,paused]
-        prepare_battle(io,{'practice':False},Log())
+        plan={'practice':True}
+        effective=prepare_battle(io,plan,Log())
+        self.assertFalse(effective['practice'])
+        self.assertTrue(plan['practice'])
         self.assertEqual(io.send.call_count,2)
         io.space.assert_not_called()
 
