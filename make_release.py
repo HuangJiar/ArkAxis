@@ -3,7 +3,7 @@ import zipfile,json
 ROOT=Path(__file__).resolve().parent
 FILES=['bridge.py','cards.py','card_manager.py','effect.py','hud.py','paths.py','pc.py','plan.py',
        'portraits.py','ruler.py','runner.py','settings_ui.py','studio.py',
-       'digits.npy','requirements.txt','启动.cmd','使用说明.txt','安装指南.html',
+       'digits.npy','cooldown.py','cooldown.npy','requirements.txt','启动.cmd','使用说明.txt','安装指南.html',
        'plans/practice.json','config/maa_option.json']
 def package():
     target=ROOT/'dist'/'ArkAxis.zip'

@@ -41,6 +41,7 @@ class Hud:
 class Reader:
     def __init__(self, cycle=30):
         self.cycle=cycle
+        self.ignore_bar=False
         self.samples=np.load(MODEL,allow_pickle=False)
     def read(self,im):
         g=patch(im)
@@ -58,6 +59,7 @@ class Reader:
             if errors[k]>.080:return None
             conf=min(conf,1-float(errors[k]))
             cost=cost*10+k
+        if self.ignore_bar:return Hud(cost,0,self.is_paused(im),round(conf,3))
         # Median over three rows of the bar rejects compressed video edge noise.
         row=np.median(g[100:105,:],axis=0)
         filled=row>black+(white-black)*.72

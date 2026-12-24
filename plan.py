@@ -8,7 +8,7 @@ from paths import ROOT,RESOURCE
 DEPLOY_LEAD=5
 TILES=RESOURCE/'Arknights-Tile-Pos'
 DIR={'R':(1,0),'L':(-1,0),'U':(0,-1),'D':(0,1),'N':(0,0)}
-kind_alias={'空操作':'wait','部署':'deploy','技能':'skill','撤退':'retreat','子弹时间选点修改':'slow_point'}
+kind_alias={'过1帧':'pulse','空操作':'wait','部署':'deploy','技能':'skill','撤退':'retreat','子弹时间选点修改':'slow_point'}
 RIGHTMOST=(.954,.924)
 face_alias=dict(zip('右左上下无','RLUDN'))
 
@@ -78,6 +78,7 @@ class Action:
     slow_after:bool=False
     step_before:bool=False
     step_after:bool=False
+    cd:int|None=None
     @property
     def slow_lead(self):
         return self.lead or 24
@@ -86,10 +87,13 @@ class Action:
         return f'场上 {self.slow_tile}' if self.slow_tile else '底栏最右头像'
     @property
     def target(self):
+        if self.kind=='pulse':return '过1帧'
         if self.kind=='wait':return '空操作'
         return self.name or f'格位 {self.tile}'
     @property
     def when(self):
+        if self.kind=='pulse':return '立即'
+        if self.cd is not None:return f'CD{self.cd/10:.1f}'
         if self.kind=='slow_point':return '从下步起'
         return f'F{self.frame}' if self.dp is None else f'{self.dp} 费 + {self.tick}'
     def distance(self,frame,hud,cycle):
@@ -143,6 +147,9 @@ def resume_plan(plan, index):
         if i >= index:
             if kind == 'slow_point':
                 continue
+            if kind=='pulse':
+                found=True
+                continue
             if type(item.get('at')) is int:
                 end = i
                 stop = f"第 {start+i} 步为逻辑帧 F{item['at']}，续打在此步前停止"
@@ -150,7 +157,7 @@ def resume_plan(plan, index):
             found = True
             continue
         # Only reconstruct state. Earlier cards need not be bound or visible.
-        if kind!='slow_point':
+        if kind not in ('slow_point','pulse'):
             hold=item.get('slow_after',False)
             single=item.get('step_after',False)
         name = item.get('name','')
@@ -175,6 +182,11 @@ def resume_plan(plan, index):
     if stop:
         out['pause_end'] = True
     return out
+
+
+def uses_cd(plan):
+    return any('cd' in at for a in plan.get('actions',[])
+               if isinstance(at:=unpack_action(a).get('at'),dict))
 
 
 def first_step(plan):
@@ -215,6 +227,10 @@ def compile_plan(plan, require=True):
             opts=unpack_action(item)
             kind=opts['op'];name=opts.get('name','')
             kind=kind_alias.get(kind,kind)
+            if kind=='pulse':
+                if 'at' in opts or speed=='time':raise ValueError('过1帧无需时机，不能使用估时模式')
+                steps.append(Action('',kind,(),'N',None,None,0,0,[],None,slow_tile=slow_tile,slow_point=slow_point))
+                continue
             if kind=='slow_point':
                 if 'at' in opts:raise ValueError('选点修改按顺序生效，无需指定时机')
                 if 'tile' in opts:
@@ -230,7 +246,13 @@ def compile_plan(plan, require=True):
             if not isinstance(name,str):raise ValueError('干员名应为文本')
             if not name.strip():name=''
             if kind not in ('deploy','skill','retreat','wait'):raise ValueError('未知动作')
-            if isinstance(when,dict):
+            cd=None
+            if isinstance(when,dict) and 'cd' in when:
+                if set(when)!={'cd'} or speed=='time':raise ValueError('再部署计时请单独使用 CD 秒数，不能估时')
+                cd=integer(when['cd'],1,999)
+                frame=dp=None
+                tick=0
+            elif isinstance(when,dict):
                 dp=integer(when['dp'],0,99)
                 if 'pct' in when:
                     v=when['pct']
@@ -301,10 +323,14 @@ def compile_plan(plan, require=True):
             if speed=='time' and (hold or single or after or step_after):
                 raise ValueError('保持子弹时间和逐帧过时间需要费用尺模式')
             steps.append(Action(name,kind,tuple(tile),face,frame,dp,tick,lead,path,cost,early,
-                                slow_tile,slow_point,hold,after,single,step_after))
+                                slow_tile,slow_point,hold,after,single,step_after,cd))
             hold,single=after,step_after
         except (ValueError,KeyError,TypeError) as exc:
             raise ValueError(f'第 {idx} 步：{exc}') from exc
+    timed=[a for a in steps if a.kind not in ('pulse','slow_point')]
+    if any(a.cd is not None for a in timed):
+        if any(a.cd is None for a in timed):raise ValueError('再部署计时请单独执行，或从第一条 CD 操作续打')
+        if any(a.cd<b.cd for a,b in zip(timed,timed[1:])):raise ValueError('再部署剩余时间应逐步减少')
     if require and all(a.kind=='slow_point' for a in steps):raise ValueError('轴中缺少战斗操作')
     return steps
 

@@ -2,7 +2,7 @@
 import json, time, datetime, sys, traceback
 import cv2 as cv
 from pathlib import Path
-from plan import first_step, ROOT, compile_plan, integer, deployment_mode
+from plan import uses_cd, first_step, ROOT, compile_plan, integer, deployment_mode
 from hud import Reader,battle_pause_state
 import threading
 
@@ -73,11 +73,13 @@ def squad_button(im):
 
 def prepare_battle(io,plan,log):
     reader=Reader(plan.get('cycle',30))
+    reader.ignore_bar=uses_cd(plan)
     im=io.grab(True)
     h=reader.read(im)
     if h:
         if not h.paused:raise RuntimeError('战斗正在运行，请先暂停')
         return plan
+    if uses_cd(plan):raise RuntimeError('再部署计时须从已显示冷却倒计时的关内暂停画面开始')
     if plan.get('_resume'):
         raise RuntimeError('从选中操作执行需要在关内暂停，不会点击开始行动')
     button=squad_button(im)

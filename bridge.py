@@ -34,6 +34,7 @@ def export_plan(plan):
     active={}
     for a in steps:
         if a.kind=='slow_point':continue
+        if a.kind=='pulse' or a.cd is not None:raise ValueError('ArkLab 暂不支持过1帧或再部署计时')
         if a.kind=='wait':raise ValueError('ArkLab 暂不支持空操作，无法模拟等待费用循环的轴。')
         if not a.name:raise ValueError(f'{a.target} 没有唯一的部署记录，预演需要完整部署历史')
         if a.name.startswith('@卡片'):

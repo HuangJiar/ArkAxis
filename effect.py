@@ -7,7 +7,8 @@ import cv2 as cv
 from cards import locate,ready
 from hud import Reader
 from ruler import Ruler,label,Estimate
-from plan import first_step, compile_plan,integer,DEPLOY_LEAD
+from cooldown import Cooldown
+from plan import uses_cd,first_step, compile_plan,integer,DEPLOY_LEAD
 
 def _dim_controls(im):
     h,w=im.shape[:2]
@@ -47,6 +48,7 @@ class Seeker:
         self.stroke=stroke
         self.gestures=gestures
         self.reader=Reader(plan.get('cycle',30))
+        self.reader.ignore_bar=uses_cd(plan)
         self.r=None
         self.resume_at=None
         self.data=[]
@@ -56,10 +58,14 @@ class Seeker:
             raise ValueError('请先暂停战斗')
         if 'initial_dp' in plan and plan['initial_dp']!=self.h.dp:raise ValueError('起点费用不符')
         self.estimated=plan.get('clock')=='time'
-        self.r=Estimate(plan,self.h) if self.estimated else Ruler(plan,self.h)
+        if uses_cd(plan):
+            self.r=Cooldown(self.im)
+        else:
+            self.r=Estimate(plan,self.h) if self.estimated else Ruler(plan,self.h)
         log.save('00-start',self.im)
         log('同步 '+self.state())
     def state(self):
+        if isinstance(self.r,Cooldown):return f'再部署 CD{self.r.left/10:.1f} · {self.h.dp} 费'
         if getattr(self.r,'fee_only',False) is True:
             return f'费用尺 {self.h.dp}+{self.h.tick}'+(' 可能同显' if len(self.r.frames)>1 else '')
         return ('估算 · 无法辨帧 ' if self.estimated else '')+label(self.r.frames)+(' 同显' if len(self.r.frames)>1 else '')+f' · {self.h.dp}+{self.h.tick}'
@@ -79,10 +85,16 @@ class Seeker:
                     since=getattr(self,'resume_at',None) if self.h.paused else self.last_read
                     if not self.estimated and since is not None and time.monotonic()-since>.47:
                         raise RuntimeError('运行时采样中断，无法排除费用条整圈丢帧')
-                    self.r.observe(h)
-                    if h.tick!=self.h.tick:self.last_change=time.monotonic()
+                    if isinstance(self.r,Cooldown):
+                        old=self.r.left
+                        if not self.r.update(im):continue
+                        if self.r.left!=old:self.last_change=time.monotonic()
+                    else:
+                        self.r.observe(h)
+                        if h.tick!=self.h.tick:self.last_change=time.monotonic()
                 self.h=h;self.last_read=time.monotonic()
                 return
+        if isinstance(getattr(self,'r',None),Cooldown):raise RuntimeError('再部署倒计时或费用不可读，或有多个相近读数，停止确认')
         raise RuntimeError('费用条不可读，停止确认')
     def toggle(self,paused):
         if self.h.paused==paused:return
@@ -149,6 +161,13 @@ class Seeker:
         while True:
             d=self.r.distance(a)
             if d<=0:break
+            if a.cd is not None:
+                if not slow or (d>3 and not a.step_before) or pulses>=24 or time.monotonic()>self.deadline:
+                    raise RuntimeError('再部署计时未到达目标，保持暂停')
+                self.step(True,d,single=True)
+                pulses=pulses+1 if self.r.distance(a)==d else 0
+                if not selected(self.im) or pointing(self.im):raise RuntimeError('再部署点动后面板异常')
+                continue
             if a.step_before:
                 if not slow or not self.h.paused:
                     raise RuntimeError('逐帧推进需要在暂停中选人')
@@ -183,7 +202,7 @@ class Seeker:
             if slow and (not selected(self.im) or pointing(self.im)):
                 raise RuntimeError('点动后选人面板消失或进入方向盘，保持暂停')
         d=self.r.distance(a)
-        if d>0 or d < -integer(self.plan.get('late',0),0,10):
+        if (a.cd is not None and d!=0) or d>0 or d < -integer(self.plan.get('late',0),0,10):
             raise RuntimeError(f'错过目标 {a.when}，当前 {self.state()}，未确认')
         if len(self.r.frames)>1:
             self.log('不可分辨：'+self.state())
@@ -196,7 +215,7 @@ class Seeker:
     def wait_slow(self,a):
         mark=self.r.frames[-1]
         start=self.last_read
-        while self.r.distance(a)>2:
+        while self.r.distance(a)>(3 if a.cd is not None else 2):
             if self.h.paused:raise RuntimeError('减速期间意外暂停')
             if time.monotonic()>self.deadline or time.monotonic()-self.last_change>2:
                 self.toggle(True)
@@ -278,7 +297,7 @@ class Seeker:
             a.tick==0 and self.h.dp==a.dp and self.h.tick==0 and len(self.r.frames)==2)
 
     def clear_slow_panel(self,a):
-        if not self.h.paused or self.r.distance(a)!=0 or not self.acceptable_frame(a) or pointing(self.im):
+        if not self.h.paused or pointing(self.im) or (a is not None and (self.r.distance(a)!=0 or not self.acceptable_frame(a))):
             raise RuntimeError('未确认目标暂停帧或存在方向盘，不执行右侧 W')
         before=self.r.frames,self.h.dp,self.h.tick
         self.log.save(f'panel-{self.r.frames[-1]}',self.im)
@@ -346,7 +365,7 @@ class Seeker:
             raise RuntimeError('未识别到选人面板，请检查 AFA 是否运行且 W 绑定暂停选中，未确认')
         if gap:
             self.log(f'已暂停选中，子弹时间剩余 {gap} 帧 '+self.state())
-            if gap>2 and not a.step_before:
+            if gap>(3 if a.cd is not None else 2) and not a.step_before:
                 self.toggle(False)
                 self.wait_slow(a)
                 if not selected(self.im) or pointing(self.im):
@@ -358,6 +377,18 @@ class Seeker:
         # A skill can become ready on the very last pulse.
         if a.kind=='skill' and self.plan.get('check_ready',True) and not ready(self.im,a.path[1]):
             raise RuntimeError('目标帧未见 READY，未确认')
+    def pulse_once(self,i,a):
+        if not self.h.paused:raise RuntimeError('过1帧需要暂停')
+        if not selected(self.im):
+            self.afa_tap(a.slow_point,'过1帧选中减速点')
+        if not selected(self.im) or pointing(self.im):raise RuntimeError('未进入子弹时间，未按 T')
+        self.io.press(ord('T'),.040)
+        time.sleep(.32)
+        self.log(f'#{i} 过1帧 · 已按一次 T，不验证推进帧数，不补按')
+        self.data.append(dict(step=i,op='pulse',verified=False,accepted=True))
+        if hasattr(self.log,'path'):
+            (self.log.path/'effects.json').write_text(json.dumps(self.data,ensure_ascii=False,indent=2),encoding='utf8')
+
     def aim(self,a):
         # A direction dial cannot be paused once opened while running.
         # Move into range first, then perform BOTH drags under pause.
@@ -423,7 +454,7 @@ class Seeker:
             for _ in range(6):
                 time.sleep(.050)
                 self.snapshot()
-                if not self.h.paused or self.h.tick!=pre.tick:
+                if not self.h.paused or self.h.tick!=pre.tick or (a.cd is not None and self.r.left!=a.cd):
                     raise RuntimeError('确认期间时间发生变化，无法核实生效帧')
                 if a.kind=='deploy' and pre.dp>self.h.dp:break
                 if a.kind=='retreat' and self.h.dp>pre.dp:break
@@ -442,11 +473,12 @@ class Seeker:
             ok=not selected(self.im)
             evidence='技能面板关闭，内部结算帧未独立验证' if ok else '技能面板仍打开'
         delta=[f-a.frame for f in frames] if a.frame is not None and not self.estimated else None
-        by_fee=getattr(self.r,"fee_only",False) is True
+        by_fee=getattr(self.r,"fee_only",False) is True or a.cd is not None
         record=dict(step=i,op=a.kind,name=a.name,tile=a.tile,target=a.when,confirmation=None if self.estimated or by_fee else frames,
                     estimated=frames[0] if self.estimated else None,ambiguous=len(frames)>1 or self.estimated,
                     observed_dp=[pre.dp,pre.tick],delta=delta,evidence=evidence,
                     verified=bool(ok and not by_fee and a.kind!='skill' and pre.dp!=self.h.dp and len(frames)==1 and not self.estimated),accepted=bool(ok))
+        if a.cd is not None:record.update(observed_cd=self.r.left,ambiguous=True)
         self.data.append(record)
         if hasattr(self.log,'path'):
             (self.log.path/'effects.json').write_text(json.dumps(self.data,ensure_ascii=False,indent=2),encoding='utf8')
@@ -460,7 +492,7 @@ def execute_effects(io,plan,log):
     if resume:
         first=next(a for a in steps if a.kind!='slow_point')
         if selected(s.im):raise ValueError('续打前请退出选中面板，并保持游戏暂停')
-        if s.r.distance(first)<0:raise ValueError(f'续打目标 {first.when} 已过，当前 {s.state()}，尚未操作')
+        if first.kind!='pulse' and s.r.distance(first)<0:raise ValueError(f'续打目标 {first.when} 已过，当前 {s.state()}，尚未操作')
     if s.estimated and any(a.dp is not None and a.tick for a in steps):
         raise ValueError('估时模式不支持条内位置，请用帧或整数费')
     if not s.estimated and not plan.get('allow_ambiguous',False):
@@ -470,6 +502,7 @@ def execute_effects(io,plan,log):
                 candidates=matches(a.frame-s.r.offset)
                 if len(candidates)>1:
                     raise ValueError('同显不可分辨：'+label(f+s.r.offset for f in candidates)+'，尚未操作')
+    pulsed=False
     for i,a in enumerate(steps,first_step(plan)):
         if a.kind=='slow_point':
             log(f'#{i} 子弹时间选点修改 → {a.slow_label}')
@@ -479,8 +512,16 @@ def execute_effects(io,plan,log):
         log.save(f'{i:02}-before',s.im)
         io.begin_action()
         try:
-            s.aim(a)
-            s.commit(i,a)
+            if pulsed:
+                # Refresh for the next action only. No inference about the T pulse.
+                s.snapshot()
+                if not s.h.paused:raise RuntimeError('下一步开始前未暂停')
+                if a.kind!='pulse' and selected(s.im):s.clear_slow_panel(None)
+            pulsed=a.kind=='pulse'
+            if pulsed:s.pulse_once(i,a)
+            else:
+                s.aim(a)
+                s.commit(i,a)
         except Exception:
             log.save(f'{i:02}-stop',s.im)
             try:io.end_action()
@@ -491,6 +532,10 @@ def execute_effects(io,plan,log):
         log.save('end',s.im)
         log('停止：'+resume['stop']+'，保持暂停')
         return
-    if not plan.get('pause_end',True):s.toggle(False)
+    if not plan.get('pause_end',True):
+        if pulsed:
+            s.snapshot()
+            if s.h.paused and selected(s.im):s.clear_slow_panel(None)
+        s.toggle(False)
     log.save('end',s.im)
     log('操作序列已发完，请核对 effects.json 和逐步截图')

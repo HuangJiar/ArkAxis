@@ -56,6 +56,8 @@ def phase_candidates(earned,mark,period):
 def hint(plan,step):
     cycle=plan.get('cycle',30)
     if plan.get('clock')=='time':return '实际时间估算，无法辨帧'
+    if step.kind=='pulse':return ''
+    if step.cd is not None:return '再部署倒计时，约 3 帧同显'
     if step.dp is not None:
         if step.tick==0:return '空条可能两帧同显'
         if step.tick==cycle-1:return '早期可能无满条'
@@ -71,7 +73,10 @@ def fee_only(plan):
     for item in plan.get('actions',[]):
         a=unpack_action(item)
         if kind_alias.get(a['op'],a['op'])=='slow_point':continue
-        if not isinstance(a.get('at'),dict):return False
+        if kind_alias.get(a['op'],a['op'])=='pulse':
+            found=True
+            continue
+        if not isinstance(a.get('at'),dict) or 'cd' in a['at']:return False
         found=True
     return found
 

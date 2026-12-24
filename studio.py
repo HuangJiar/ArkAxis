@@ -19,7 +19,8 @@ from cards import encode, locate
 import bridge
 import portraits
 import card_manager
-from plan import unpack_action, deployment_mode, resume_plan, first_step
+from cooldown import timers
+from plan import uses_cd, unpack_action, deployment_mode, resume_plan, first_step
 from ruler import hint,Ruler,economy,label,matches,fee_only,stage_base
 import threading, queue, tempfile
 
@@ -34,10 +35,15 @@ def loadfile(f):
 
 def pretty(t):
     if isinstance(t,int):return 'F'+str(t)
+    if 'cd' in t:return f"CD{t['cd']/10:.1f}"
     return str(t['dp'])+'+'+(str(t['pct'])+'%' if 'pct' in t else str(t.get('tick',0)))
 
 def parse(s):
     s=s.strip().upper()
+    if s.startswith('CD'):
+        import re
+        if not re.fullmatch(r'CD[0-9]{1,2}(?:[.][0-9])?',s):raise ValueError('再部署剩余秒数示例 CD59.1')
+        return {'cd':round(float(s[2:])*10)}
     if '+' not in s:return int(s.removeprefix('F'))
     d,p=s.split('+')
     return {'dp':int(d),**({'pct':float(p[:-1])} if p.endswith('%') else {'tick':int(p)})}
@@ -70,7 +76,7 @@ def validate_editor_plan(plan):
     if not isinstance(plan['actions'],list):raise ValueError('操作轴必须是列表')
     for raw in plan['actions']:
         a=expand(raw)
-        if a['op']!='slow_point':pretty(a['at'])
+        if a['op'] not in ('slow_point','pulse'):pretty(a['at'])
 
 def startup(path,data):
     file=path or data.get('last')
@@ -154,6 +160,9 @@ class Studio:
         bar=ttk.Frame(right);bar.pack(fill='x')
         for label,fn in [('＋ 添加',lambda:self.edit(True)),('空操作',lambda:self.wait_dialog(True)),('选点修改',lambda:self.slow_dialog(True)),('编辑',self.edit),('↑',lambda:self.move(-1)),('↓',lambda:self.move(1)),('删除',self.remove)]:
             btn(bar,label,fn)
+        extra=ttk.Frame(right);extra.pack(fill='x')
+        btn(extra,'过1帧',self.add_pulse)
+        ttk.Label(extra,text='再部署计时试用 · 时机填 CD59.1',foreground=MUTED).pack(side='left')
         wrap=ttk.Frame(right);wrap.pack(fill='both',expand=True,pady=self.px(7))
         self.tree=ttk.Treeview(wrap,show='headings',columns=('n','t','op','name','xy','dir'),selectmode='browse')
         sb=ttk.Scrollbar(wrap,orient='vertical',command=self.tree.yview)
@@ -217,6 +226,9 @@ class Studio:
                 self.tree.insert('','end',iid=str(i),values=(i+1,'从下步起','子弹时间选点修改',
                     '场上干员' if tile else '底栏最右头像',','.join(map(str,tile or [])),''))
                 continue
+            if a['op']=='pulse':
+                self.tree.insert('','end',iid=str(i),values=(i+1,'立即','过1帧','T × 1','',''))
+                continue
             warning=self.warning(i)
             self.tree.insert('','end',iid=str(i),tags=('uncertain',) if warning else (),values=(i+1,('△ ' if warning else '')+pretty(a['at']),OPS.get(a['op'],a['op'])+(' · 后逐帧' if a.get('step_after') else ' · 后减速' if a.get('slow_after') else ''),a['name'],','.join(map(str,tile)),FACES.get(a['face']) if a['op']=='deploy' else ''))
         self.index=max(0,min(self.index,len(self.plan['actions'])-1))
@@ -228,6 +240,7 @@ class Studio:
     def warning(self,i):
         if not self.steps:return ''
         try:
+            if self.steps[i].cd is not None:return '再部署倒计时，约 3 帧同显'
             if economy(self.plan['stage'])[1]!=30:return '该关费用尺无法辨帧'
             return hint(self.plan,self.steps[i])
         except Exception as e:return str(e)
@@ -258,6 +271,9 @@ class Studio:
                     c.tag_lower(bg,tag)
         if not self.steps or self.index>=len(self.steps):return
         s=self.steps[self.index];r=self.px(17)
+        if s.kind=='pulse':
+            self.detail.config(text='过1帧 · 使用 '+s.slow_label+' 进入子弹时间，只按一次 T，不核验推进帧数。')
+            return
         if s.kind=='wait':
             self.detail.config(text=f'空操作 · {s.when} · 只等待读数，不操作干员。相同读数按同帧处理。')
             return
@@ -323,6 +339,13 @@ class Studio:
             actions.insert(self.index,item)
         else:actions[self.index]=item
         self.refresh()
+    def add_pulse(self):
+        self.cancel_tile()
+        actions=self.plan['actions']
+        self.index=min(len(actions),self.index+1)
+        actions.insert(self.index,dict(op='pulse'))
+        self.refresh()
+
     def wait_dialog(self,add=False):
         actions=self.plan['actions']
         a={} if add else expand(actions[self.index])
@@ -399,7 +422,7 @@ class Studio:
         x0,y0,w,h=self.box
         x,y=(e.x-x0)/w,(e.y-y0)/h
         if not (0<x<1 and 0<y<1):return
-        if a['op']=='wait':return
+        if a['op'] in ('wait','pulse'):return
         if a['op']=='slow_point':
             tile=None if y>.815 else self.nearest_tile(e)
             if tile or y>.815:self.put_slow(tile,False)
@@ -432,6 +455,9 @@ class Studio:
         if self.image is None:self.desc.config(text='请先读取游戏或打开一张暂停截图');return
         h=Reader(self.plan.get('cycle',30)).read(self.image)
         text=self.source+'   ·   '+(str(h) if h else '未识别费用条')
+        seen=timers(self.image)
+        if seen:text+=f' · 右侧冷却 CD{seen[-1][1]/10:.1f}'
+        if uses_cd(self.plan):return self.desc.config(text=text)
         if h and self.plan.get('clock')!='time':
             try:
                 clock=Ruler(self.plan,h)
@@ -516,6 +542,7 @@ class Studio:
         if not add and not self.plan['actions']:return
         a=expand(self.plan['actions'][self.index]) if not add else dict(at=0,op='deploy',name='',face='R')
         if a['op']=='slow_point':return self.slow_dialog()
+        if a['op']=='pulse':return
         if a['op']=='wait':return self.wait_dialog()
         if card_name:a['name']=card_name
         if binding:a['name']=binding[2]
@@ -676,7 +703,7 @@ class Studio:
         if from_selected:
             first=first_step(plan)
             target=next(a for a in steps if a.kind!='slow_point')
-            title='空操作' if target.kind=='wait' else f'{target.target} {OPS[target.kind]}'
+            title=target.target if target.kind in ('wait','pulse') else f'{target.target} {OPS[target.kind]}'
             summary=(f'续打第 {first}～{first+len(steps)-1} 步（含选中行）'
                      f'\n首个操作：{title} · {target.when}'
                      f'\n子弹时间选点：{target.slow_label}。请先退出选中面板，核对场上状态。')
@@ -684,16 +711,24 @@ class Studio:
         else:
             summary=deployment_mode(plan)+'\n可在关内暂停，或停在编队界面并启用 AFA 开局暂停。\n在编队界面按 F8 会点击「开始行动」，请先核对关卡和编队。'
             summary+='\n编队启动沿用游戏所选模式，正式战斗可能消耗理智。'
-        if plan.get('clock')!='time':stage_base(plan)
-        if plan.get('clock')!='time' and economy(plan['stage'])[1]!=30:raise ValueError('该关不支持普通费用尺。可在轴设置明确选择估时，帧数无法验证。')
+        cd=uses_cd(plan)
+        if cd:
+            if not from_selected:summary=deployment_mode(plan)
+            summary+='\n请在关内暂停，确认最右侧红色冷却卡为计时卡。'
+        elif plan.get('clock')!='time':stage_base(plan)
+        if not cd and plan.get('clock')!='time' and economy(plan['stage'])[1]!=30:raise ValueError('该关不支持普通费用尺。可在轴设置明确选择估时，帧数无法验证。')
         if plan.get('clock')!='time' and plan.get('sync')!='relative' and not plan.get('allow_ambiguous',False):
             for i,a in enumerate(steps,1):
                 if a.frame is not None and len(matches(a.frame))>1:
                     raise ValueError(f'第 {i} 步费用条同显 {label(matches(a.frame))}，无法唯一确认。请调整时机，或在轴设置中允许同显时确认。')
+        if any(a.kind=='pulse' for a in steps):
+            summary+='\n过1帧只按一次 T，不能保证恰好推进一帧。'
+            if not plan.get('allow_ambiguous',False) and any(a.dp is not None and a.tick==0 for a in steps):
+                summary+='\n当前未允许同显，0 格同显时会停止。可在轴设置中开启。'
         if not messagebox.askokcancel('核对执行计划',f'{plan["stage"]}   {len(steps)} 步'+
           '\n'+summary+
           '\n请启动 AFA，W 绑定暂停选中，T 和 R 分别绑定 165 ms、30 ms 过帧。请勿移动鼠标。'+
-          ('\n估时模式，不能验证生效帧。' if plan.get('clock')=='time' else '\n纯费用轴，按当前费用和条内刻度确认。' if fee_only(plan) else '\n目标为暂停确认帧。开局推算要求还没有额外回费或扣费。')+
+          ('\n再部署计时试用，0.1 秒约 3 帧。' if cd else '\n估时模式，不能验证生效帧。' if plan.get('clock')=='time' else '\n纯费用轴，按当前费用和条内刻度确认。' if fee_only(plan) else '\n目标为暂停确认帧。开局推算要求还没有额外回费或扣费。')+
           '\n请核对关卡和编队，保持 1 倍速。\n请先停止其他自动操作。不会替你选择关卡。\n\n确认管理员提示后切回游戏，按 F8 才会恢复执行。\nF10 急停，检测到战斗运行中会自动暂停。'):return
         runpath=LOCAL/datetime.datetime.now().strftime('plan-%Y%m%d-%H%M%S-%f.json')
         runpath.write_text(json.dumps(plan,ensure_ascii=False,indent=2),encoding='utf8')
