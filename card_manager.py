@@ -6,6 +6,7 @@ from PIL import Image, ImageTk
 import cv2 as cv
 from plan import unpack_action
 from cards import locate
+import portraits
 from portraits import signature
 
 
@@ -95,10 +96,69 @@ class Manager:
         for title, fn in [('添加部署',self.deploy),('重新采集',self.retake),
                           ('重命名',self.edit_name),('删除未用卡片',self.delete)]:
             app.btn(controls, title, fn, 'Go.TButton' if title=='添加部署' else 'TButton')
+        app.btn(controls,'本机头像库',self.shared)
         app.btn(controls, '完成', w.destroy, side='right')
         ttk.Label(w, text='卡片保存在当前操作轴中。关闭窗口后用「保存副本」写入 JSON。切换截图不会清空卡片。').pack(anchor='w', pady=px(6))
         self.reload()
         w.grab_set()
+
+    def shared(self):
+        w=tk.Toplevel(self.window)
+        w.title('本机头像库 · 跨操作轴复用')
+        w.transient(self.window)
+        w.configure(bg='#f1f5f6',padx=self.px(12),pady=self.px(10))
+        w.grab_set()
+        current=self.current()
+        chip=self.plan.get('portraits',{}).get(current)
+        ttk.Label(w,text=f'本机游戏头像 {len(portraits.extracted()[0])} 张。下表为额外收录的外观。').pack(anchor='w')
+        ttk.Label(w,text='同一名称可收录多个皮肤。请使用 ArkLab 操作轴里的名称。').pack(anchor='w')
+        tree=ttk.Treeview(w,show='tree',height=7,selectmode='browse')
+        tree.column('#0',width=self.px(430))
+        tree.pack(fill='both',expand=True,pady=self.px(8))
+        entries=[]
+        images=[]
+        def reload():
+            tree.delete(*tree.get_children())
+            entries.clear()
+            images.clear()
+            for n,chips in portraits.library().items():
+                for number,data in enumerate(chips,1):
+                    pic=Image.frombytes('L',(24,18),base64.b64decode(data))
+                    images.append(ImageTk.PhotoImage(pic.resize((self.px(40),self.px(30)))))
+                    tree.insert('','end',iid=str(len(entries)),image=images[-1],text=f'  {n} · 外观 {number}')
+                    entries.append((n,data))
+        def add():
+            if not chip:
+                messagebox.showinfo('请选择卡片','先在卡片管理里采集并选中一张带头像的卡片。',parent=w)
+                return
+            name=simpledialog.askstring('收录外观',f'将「{current}」的头像收录到以下名称',
+                initialvalue='' if current.startswith('@卡片') else current,parent=w)
+            if name is None:return
+            try:
+                if not portraits.remember(name,chip):
+                    messagebox.showinfo('已收录','此名称下已有相同外观。',parent=w)
+                reload()
+            except (OSError,ValueError) as e:messagebox.showerror('收录失败',str(e),parent=w)
+        def remove_one():
+            if not tree.selection():return
+            name,data=entries[int(tree.selection()[0])]
+            if not messagebox.askyesno('移除外观',f'从本机库移除「{name}」的选中外观？不会修改已有操作轴。',parent=w):return
+            try:
+                portraits.forget(name,data)
+                reload()
+            except (OSError,ValueError) as e:messagebox.showerror('移除失败',str(e),parent=w)
+        def close():
+            w.destroy()
+            self.window.grab_set()
+            self.app.refresh(False)
+        reload()
+        bar=ttk.Frame(w)
+        bar.pack(fill='x')
+        self.app.btn(bar,'收录当前卡片',add,'Go.TButton')
+        self.app.btn(bar,'移除选中外观',remove_one)
+        self.app.btn(bar,'完成',close,side='right')
+        w.protocol('WM_DELETE_WINDOW',close)
+        w.bind('<Escape>',lambda _:close())
 
     def current(self):
         selected = self.tree.selection()

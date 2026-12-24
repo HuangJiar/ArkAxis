@@ -8,7 +8,7 @@ from cards import locate,ready
 from hud import Reader
 from ruler import Ruler,label,Estimate
 from cooldown import Cooldown
-from plan import uses_cd,first_step, compile_plan,integer,DEPLOY_LEAD
+from plan import compile_live,uses_cd,first_step, integer,DEPLOY_LEAD
 
 def _dim_controls(im):
     h,w=im.shape[:2]
@@ -214,6 +214,10 @@ class Seeker:
         if a.name in self.plan.get('portraits',{}):
             a.path[0],score=locate(self.im,self.plan['portraits'][a.name])
             self.log(f'{a.name} 头像匹配 {score:.2f}')
+        elif a.path[0] is None:
+            from portraits import resolve
+            a.path[0],score=resolve(self.im,a.name)
+            self.log(f'按名部署「{a.name}」匹配 {score:.2f}')
     def wait_slow(self,a):
         mark=self.r.frames[-1]
         start=self.last_read
@@ -488,7 +492,7 @@ class Seeker:
         if not ok:raise RuntimeError('生效证据不足，未继续')
 
 def execute_effects(io,plan,log):
-    steps=compile_plan(plan)
+    steps=compile_live(plan)
     s=Seeker(io,plan,log)
     resume=plan.get('_resume')
     if resume:

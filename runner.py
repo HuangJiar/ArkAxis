@@ -2,7 +2,7 @@
 import json, time, datetime, sys, traceback
 import cv2 as cv
 from pathlib import Path
-from plan import uses_cd, first_step, ROOT, compile_plan, integer, deployment_mode
+from plan import compile_live,uses_cd, first_step, ROOT, integer, deployment_mode
 from hud import Reader,battle_pause_state
 import threading
 
@@ -194,7 +194,7 @@ def run(plan,armed_log=None):
     pressed=threading.Event()
     try:
         (log.path/'plan.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2),encoding='utf8')
-        steps=compile_plan(plan)
+        steps=compile_live(plan)
         if plan.get('_resume'):
             log(f'从第 {first_step(plan)} 步按费用续打 · 初始选点 {steps[0].slow_label}')
             if plan['_resume'].get('stop'):log(plan['_resume']['stop'])
@@ -239,4 +239,4 @@ if __name__=='__main__':
     data=json.loads(Path(sys.argv[1]).read_text(encoding='utf-8-sig'))
     if sys.argv[2:]==['--live']:
         sys.exit(0 if run(data) else 1)
-    for a in compile_plan(data):print(a)
+    for a in compile_live(data):print(a)

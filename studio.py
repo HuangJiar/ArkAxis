@@ -20,7 +20,7 @@ import bridge
 import portraits
 import card_manager
 from cooldown import timers,center,identify,reference
-from plan import uses_cd, unpack_action, deployment_mode, resume_plan, first_step
+from plan import compile_live,uses_cd, unpack_action, deployment_mode, resume_plan, first_step
 from ruler import hint,Ruler,economy,label,matches,fee_only,stage_base
 import threading, queue, tempfile
 
@@ -216,8 +216,10 @@ class Studio:
             except Exception as e:self.status.config(text='请修正  '+str(e))
         else:self.status.config(text='先添加操作，再绑定卡位。')
         if self.steps:
-            unresolved=[s.name for s in self.steps if s.kind=='deploy' and s.path[0] is None]
+            pending=list(dict.fromkeys(s.name for s in self.steps if s.kind=='deploy' and s.path[0] is None and s.name not in self.plan.get('portraits',{})))
+            unresolved=[n for n in pending if not portraits.known(n)]
             self.status.config(text=('需要绑定卡位   '+'、'.join(unresolved)) if unresolved else f'共 {len(self.steps)} 步    ·    编辑模式，未发送输入')
+            if pending and not unresolved:self.status.config(text='部署时按名定位   '+'、'.join(pending))
             if any(s.kind=='deploy' for s in self.steps):
                 self.status.config(text=self.status.cget('text')+'  ·  '+deployment_mode(self.plan))
         for i,raw in enumerate(self.plan['actions']):
@@ -293,7 +295,16 @@ class Studio:
             dx,dy={'R':(1,0),'L':(-1,0),'U':(0,-1),'D':(0,1),'N':(0,0)}[s.face]
             c.create_line(a,b,a+r*2.5*dx,b+r*2.5*dy,arrow='last',width=3,fill='#ffd765')
             p=s.path[0]
-            if p:
+            if not p and portraits.known(s.name):
+                msg+='\n按名部署 · 执行时在底栏查找当前外观'
+                if self.image is not None:
+                    try:
+                        pos,score=portraits.resolve(self.image,s.name)
+                        msg+=f' · 匹配 {score:.0%}'
+                        x,y=point(pos)
+                        c.create_rectangle(x-r,y-r,x+r,y+r,outline='#5dfbd0',width=3)
+                    except (ValueError,RuntimeError):msg+=' · 本图未唯一匹配'
+            elif p:
                 if s.name in self.plan.get('portraits',{}):
                     msg+='\n已记住头像，部署时重新定位'
                     if self.image is not None:
@@ -787,7 +798,7 @@ class Studio:
             chosen=self.tree.selection()
             if not chosen:raise ValueError('请先在右侧选中要续打的操作')
             plan=resume_plan(plan,int(chosen[0]))
-        steps=compile_plan(plan)
+        steps=compile_live(plan)
         if from_selected:
             first=first_step(plan)
             target=next(a for a in steps if a.kind!='slow_point')
@@ -810,6 +821,8 @@ class Studio:
             for i,a in enumerate(steps,1):
                 if a.frame is not None and len(matches(a.frame))>1:
                     raise ValueError(f'第 {i} 步费用条同显 {label(matches(a.frame))}，无法唯一确认。请调整时机，或在轴设置中允许同显时确认。')
+        automatic=list(dict.fromkeys(a.name for a in steps if a.kind=='deploy' and a.path[0] is None))
+        if automatic:summary+='\n部署时按名匹配：'+'、'.join(automatic)+'。无法唯一匹配时停止。'
         if any(a.kind=='pulse' for a in steps):
             summary+='\n过1帧只按一次 T，不能保证恰好推进一帧。'
             if not plan.get('allow_ambiguous',False) and any(a.dp is not None and a.tick==0 for a in steps):

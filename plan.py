@@ -193,7 +193,11 @@ def first_step(plan):
     return integer(plan.get('_resume', {}).get('first', 1),1)
 
 
-def compile_plan(plan, require=True):
+def compile_live(plan):
+    return compile_plan(plan, allow_names=True)
+
+
+def compile_plan(plan, require=True, *, allow_names=False):
     for key in ('allow_ambiguous','check_ready','pause_end'):
         if key in plan and type(plan[key]) is not bool:
             raise ValueError(f'{key} 必须是 JSON 布尔值 true 或 false')
@@ -283,7 +287,10 @@ def compile_plan(plan, require=True):
                     if slot>n:raise ValueError('卡号大于本次卡片数')
                     card=(1-(slot-.5)*min(.0926,1/n),.921)
                 else:card=opts.get('card',plan.get('cards',{}).get(name))
-                if card is None and require:raise ValueError('需要设定 '+name+' 的底栏卡位')
+                if card is None and require:
+                    from portraits import known
+                    if not allow_names or (name not in plan.get('portraits',{}) and not known(name)):
+                        raise ValueError(f'「{name}」缺少头像，请在卡片管理中收录或指定底栏卡位')
                 if card is not None and coord(card)[1]<.815:raise ValueError('起点必须在底栏')
                 # The panel price describes the first deployment only.
                 cost=opts.get('cost')
