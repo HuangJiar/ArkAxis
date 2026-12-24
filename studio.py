@@ -18,12 +18,13 @@ from hud import Reader
 from cards import encode, locate
 import bridge
 import portraits
-from plan import unpack_action, deployment_mode
+import card_manager
+from plan import unpack_action, deployment_mode, resume_plan, first_step
 from ruler import hint,Ruler,economy,label,matches,fee_only,stage_base
 import threading, queue, tempfile
 
 INK='#192838'; MUTED='#597080'; TEAL='#007568'; PAPER='#f1f5f6'
-OPS={'deploy':'部署','skill':'技能','retreat':'撤退'}
+OPS={'wait':'空操作','deploy':'部署','skill':'技能','retreat':'撤退'}
 FACES=dict(zip('RLUDN','右左上下无'))
 LOCAL=ROOT/'local'
 LOCAL.mkdir(exist_ok=True)
@@ -120,14 +121,15 @@ class Studio:
         top=tk.Frame(root,bg=INK);top.pack(fill='x')
         tk.Label(top,text='方舟操作轴  ·  生效帧',font=(font[0],-self.px(20),'bold'),bg=INK,fg='white').pack(side='left',padx=self.px(18),pady=self.px(13))
         self.title=tk.Label(top,bg=INK,fg='#90dfca',font=font)
-        self.title.pack(side='left')
         def btn(f,t,fn,style='TButton',side='left'):
             ttk.Button(f,text=t,command=fn,style=style).pack(side=side,padx=self.px(3),pady=self.px(3))
         self.btn=btn
-        btn(top,'准备执行  ›',self.live,'Go.TButton','right')
+        btn(top,'从选中操作执行',lambda:self.live(True),'Go.TButton','right')
+        btn(top,'从头执行',self.live,'Go.TButton','right')
         if bridge.lab_ready(bridge.LAB):btn(top,'ArkLab',self.lab,side='right')
         for label,fn in [('轴设置',self.options),('保存副本',self.save),('打开 JSON',self.open),('新建',self.new)]:
             btn(top,label,fn,side='right')
+        self.title.pack(side='left',fill='x',expand=True)
         main=tk.Frame(root,bg=PAPER);main.pack(fill='both',expand=True,padx=self.px(14),pady=self.px(12))
         left=ttk.Frame(main);left.pack(side='left',fill='both',expand=True)
         right=ttk.Frame(main,width=self.px(492));right.pack(side='right',fill='y',padx=(self.px(14),0));right.pack_propagate(False)
@@ -135,6 +137,7 @@ class Studio:
         btn(r,'读取游戏',self.capture,'Go.TButton')
         btn(r,'打开截图',self.picture)
         btn(r,'按名绑定',self.bind_names)
+        btn(r,'卡片管理',self.manage_cards)
         ttk.Checkbutton(r,text='显示格位',variable=self.grid,command=self.draw).pack(side='left',padx=8)
         ttk.Checkbutton(r,text='点头像时记住外观',variable=self.auto).pack(side='left')
         self.cv=tk.Canvas(left,bg='#111b25',highlightthickness=0,cursor='crosshair',width=1,height=1)
@@ -149,7 +152,7 @@ class Studio:
         for t in ['右键格子添加部署、技能或撤退。左键修改目标，右键头像添加部署。','Shift + 右键格子插入子弹时间选点，Shift + 右键底栏恢复最右头像。']:
             ttk.Label(left,text=t,foreground=MUTED).pack(anchor='w',pady=self.px(3))
         bar=ttk.Frame(right);bar.pack(fill='x')
-        for label,fn in [('＋ 添加',lambda:self.edit(True)),('子弹时间选点修改',lambda:self.slow_dialog(True)),('编辑',self.edit),('↑',lambda:self.move(-1)),('↓',lambda:self.move(1)),('删除',self.remove)]:
+        for label,fn in [('＋ 添加',lambda:self.edit(True)),('空操作',lambda:self.wait_dialog(True)),('选点修改',lambda:self.slow_dialog(True)),('编辑',self.edit),('↑',lambda:self.move(-1)),('↓',lambda:self.move(1)),('删除',self.remove)]:
             btn(bar,label,fn)
         wrap=ttk.Frame(right);wrap.pack(fill='both',expand=True,pady=self.px(7))
         self.tree=ttk.Treeview(wrap,show='headings',columns=('n','t','op','name','xy','dir'),selectmode='browse')
@@ -203,8 +206,8 @@ class Studio:
             except Exception as e:self.status.config(text='请修正  '+str(e))
         else:self.status.config(text='先添加操作，再绑定卡位。')
         if self.steps:
-            unresolved=[s.name for s in self.steps if s.path[0] is None]
-            self.status.config(text=('需要绑定卡位   '+'、'.join(unresolved)) if unresolved else f'共 {len(self.steps)} 步    ·    编辑模式，未发送输入    ·    '+('仅演习' if self.plan.get('practice',True) else '允许普通战斗'))
+            unresolved=[s.name for s in self.steps if s.kind=='deploy' and s.path[0] is None]
+            self.status.config(text=('需要绑定卡位   '+'、'.join(unresolved)) if unresolved else f'共 {len(self.steps)} 步    ·    编辑模式，未发送输入')
             if any(s.kind=='deploy' for s in self.steps):
                 self.status.config(text=self.status.cget('text')+'  ·  '+deployment_mode(self.plan))
         for i,raw in enumerate(self.plan['actions']):
@@ -215,7 +218,7 @@ class Studio:
                     '场上干员' if tile else '底栏最右头像',','.join(map(str,tile or [])),''))
                 continue
             warning=self.warning(i)
-            self.tree.insert('','end',iid=str(i),tags=('uncertain',) if warning else (),values=(i+1,('△ ' if warning else '')+pretty(a['at']),OPS.get(a['op'],a['op']),a['name'],','.join(map(str,tile)),FACES.get(a['face']) if a['op']=='deploy' else ''))
+            self.tree.insert('','end',iid=str(i),tags=('uncertain',) if warning else (),values=(i+1,('△ ' if warning else '')+pretty(a['at']),OPS.get(a['op'],a['op'])+(' · 后逐帧' if a.get('step_after') else ' · 后减速' if a.get('slow_after') else ''),a['name'],','.join(map(str,tile)),FACES.get(a['face']) if a['op']=='deploy' else ''))
         self.index=max(0,min(self.index,len(self.plan['actions'])-1))
         if self.plan['actions']:
             self.tree.selection_set(str(self.index));self.tree.see(str(self.index))
@@ -255,6 +258,9 @@ class Studio:
                     c.tag_lower(bg,tag)
         if not self.steps or self.index>=len(self.steps):return
         s=self.steps[self.index];r=self.px(17)
+        if s.kind=='wait':
+            self.detail.config(text=f'空操作 · {s.when} · 只等待读数，不操作干员。相同读数按同帧处理。')
+            return
         if s.kind=='slow_point':
             a,b=point(s.slow_point)
             c.create_oval(a-r,b-r,a+r,b+r,outline='#5dfbd0',width=3)
@@ -263,7 +269,7 @@ class Studio:
         a,b=point(project(m,*s.tile,False))
         c.create_oval(a-r,b-r,a+r,b+r,outline='#ffd765',width=3)
         msg=f'{s.target}  ·  生效 {s.when}  ·  '+'选人提前量 '+str(s.slow_lead)+' 帧'
-        if self.plan.get('clock')!='time':msg+='  ·  减速 '+s.slow_label
+        if self.plan.get('clock')!='time':msg+='  ·  '+('逐帧 ' if s.step_before else '全程减速 ' if s.slow_before else '减速 ')+s.slow_label
         warning=self.warning(self.index)
         if warning:msg+='\n△ '+warning
         if s.kind=='deploy':
@@ -281,6 +287,10 @@ class Studio:
                     x,y=point(p);c.create_rectangle(x-r,y-r,x+r,y+r,outline='#5dfbd0',width=3)
             else:msg+='\n请点底栏中对应干员的脸部'
         self.detail.config(text=msg)
+    @safe
+    def manage_cards(self):
+        self.cancel_tile()
+        card_manager.Manager(self)
     @safe
     def bind_names(self):
         if self.image is None:raise ValueError('请先读取游戏或打开截图')
@@ -313,6 +323,19 @@ class Studio:
             actions.insert(self.index,item)
         else:actions[self.index]=item
         self.refresh()
+    def wait_dialog(self,add=False):
+        actions=self.plan['actions']
+        a={} if add else expand(actions[self.index])
+        def apply(t,lead,hold):
+            item=dict(op='wait',at=parse(t),lead=int(lead),**hold)
+            compile_plan(dict(self.plan,actions=[item]),False)
+            if add:
+                self.index=min(len(actions),self.index+1)
+                actions.insert(self.index,item)
+            else:actions[self.index]=item
+        self.dialog('空操作'+(' · 插在当前行之后' if add else ''),
+            [('时机  3+0 或 F120',pretty(a.get('at',dict(dp=3,tick=0)))),
+             ('选人提前量  0 自动，9～60',a.get('lead',self.plan.get('lead',0)))],apply,after=a)
     def slow_dialog(self,add=False):
         tile=None if add else self.plan['actions'][self.index].get('tile')
         x,y=tile or ('','')
@@ -341,6 +364,7 @@ class Studio:
     def tile_actions(self,tile):
         self.tile_menu.delete(0,'end')
         for kind,label in OPS.items():
+            if kind=='wait':continue
             self.tile_menu.add_command(label=f'{label}  ({tile[0]}, {tile[1]})',
                 command=lambda k=kind:self.edit(True,target_tile=tile,target_kind=k))
         self.tile_menu.add_command(label='子弹时间选点修改',command=lambda:self.put_slow(tile))
@@ -375,6 +399,7 @@ class Studio:
         x0,y0,w,h=self.box
         x,y=(e.x-x0)/w,(e.y-y0)/h
         if not (0<x<1 and 0<y<1):return
+        if a['op']=='wait':return
         if a['op']=='slow_point':
             tile=None if y>.815 else self.nearest_tile(e)
             if tile or y>.815:self.put_slow(tile,False)
@@ -422,8 +447,8 @@ class Studio:
         self.image=client.grab();self.source='游戏快照 '+datetime.datetime.now().strftime('%H:%M:%S')
         self.describe();self.draw()
     @safe
-    def picture(self):
-        f=filedialog.askopenfilename(filetypes=[('截图','*.png *.jpg *.jpeg *.bmp')])
+    def picture(self,parent=None):
+        f=filedialog.askopenfilename(parent=parent or self.root,filetypes=[('截图','*.png *.jpg *.jpeg *.bmp')])
         if f:self.setimage(f,'本地截图');self.draw()
     @safe
     def open(self):
@@ -456,7 +481,7 @@ class Studio:
     def remove(self):
         if self.plan['actions'] and messagebox.askyesno('删除动作','从当前草稿移除该操作？'):
             self.plan['actions'].pop(self.index);self.refresh()
-    def dialog(self,title,fields,apply):
+    def dialog(self,title,fields,apply,*,after=None):
         self.cancel_tile()
         w=tk.Toplevel(self.root);w.configure(bg=PAPER);w.title(title);w.transient(self.root);w.grab_set()
         w.geometry(f'+{self.root.winfo_rootx()+self.px(250)}+{self.root.winfo_rooty()+self.px(80)}')
@@ -465,10 +490,18 @@ class Studio:
             k,v,*choices=field
             ttk.Label(w,text=k).grid(row=i,column=0,padx=self.px(14),pady=self.px(8),sticky='w')
             t=tk.StringVar(value=str(v));values.append(t)
-            widget=ttk.Combobox(w,values=choices[0],state='readonly',textvariable=t,width=22) if choices else ttk.Entry(w,textvariable=t,width=24)
+            widget=ttk.Combobox(w,values=choices[0],state='normal' if len(choices)>1 and choices[1] else 'readonly',textvariable=t,width=22) if choices else ttk.Entry(w,textvariable=t,width=24)
             widget.grid(row=i,column=1,padx=self.px(15))
+        if after is not None:
+            mode=tk.StringVar(w,value='step' if after.get('step_after') else 'slow' if after.get('slow_after') else '')
+            ttk.Label(w,text='此操作后：').grid(row=len(fields),column=0,sticky='w',padx=self.px(14))
+            for offset,(text,value) in enumerate([('保持子弹时间','slow'),('逐帧过时间','step')],1):
+                ttk.Checkbutton(w,text=text,variable=mode,onvalue=value,offvalue='').grid(
+                    row=len(fields)+offset,column=0,sticky='w',padx=self.px(14),pady=self.px(4))
         def confirm(e=None):
-            try:apply(*[t.get().strip() for t in values])
+            args=[t.get().strip() for t in values]
+            if after is not None:args.append(dict(slow_after=mode.get()=='slow',step_after=mode.get()=='step'))
+            try:apply(*args)
             except Exception as ex:messagebox.showerror('请检查',str(ex),parent=w);return
             w.destroy()
             if self.pending_tile is not None:
@@ -477,26 +510,35 @@ class Studio:
                 return
             self.refresh();self.describe()
         w.bind('<Return>',confirm);w.bind('<Escape>',lambda _:w.destroy())
-        ttk.Button(w,text='确定',style='Go.TButton',command=confirm).grid(row=len(fields),column=1,pady=self.px(14))
-    def edit(self,add=False,binding=None,target_tile=None,target_kind='skill'):
+        ttk.Button(w,text='确定',style='Go.TButton',command=confirm).grid(row=len(fields),column=1,rowspan=3 if after is not None else 1,pady=self.px(14))
+    def edit(self,add=False,binding=None,target_tile=None,target_kind='skill',card_name=''):
         self.cancel_tile()
         if not add and not self.plan['actions']:return
         a=expand(self.plan['actions'][self.index]) if not add else dict(at=0,op='deploy',name='',face='R')
         if a['op']=='slow_point':return self.slow_dialog()
+        if a['op']=='wait':return self.wait_dialog()
+        if card_name:a['name']=card_name
         if binding:a['name']=binding[2]
+        options=card_manager.names(self.plan)
         if target_tile is not None:a.update(op=target_kind,tile=target_tile)
         x,y=a.get('tile',('',''))
-        def apply(t,op,n,x,y,face,cost,lead):
-            if binding and op!='部署':raise ValueError('从头像添加只支持部署')
+        def apply(t,op,n,x,y,face,cost,lead,hold):
+            if op=='空操作' and not (binding or card_name):
+                item=dict(op='wait',at=parse(t),lead=int(lead),**hold)
+                compile_plan(dict(self.plan,actions=[item]),False)
+                if add:self.index=len(self.plan['actions']);self.plan['actions'].append(item)
+                else:self.plan['actions'][self.index]=item
+                return
+            if (binding or card_name) and op!='部署':raise ValueError('从头像添加只支持部署')
             if not n and op=='部署':
                 used={expand(item)['name'] for item in self.plan['actions']}|set(self.plan.get('cards',{}))
                 n=next(f'@卡片{i}' for i in range(1,len(used)+2) if f'@卡片{i}' not in used)
             b=copy.deepcopy(a)
-            b.update(at=parse(t),op=kind_alias[op],name=n,lead=int(lead))
+            b.update(at=parse(t),op=kind_alias[op],name=n,lead=int(lead),**hold)
             if x or y:b['tile']=[int(x),int(y)]
             elif op=='部署' and add:
                 if cost:int(cost)
-                self.pending_tile=lambda col,row:apply(t,op,n,str(col),str(row),face,cost,lead)
+                self.pending_tile=lambda col,row:apply(t,op,n,str(col),str(row),face,cost,lead,hold)
                 return
             elif op=='部署':raise ValueError('请输入列号和行号')
             elif not n:raise ValueError('请填写目标列号和行号')
@@ -512,46 +554,41 @@ class Studio:
                 for key in ('drop','select'):b.pop(key,None)
             if b['op']!=a['op']:b.pop('button',None)
             old=a['name']
-            if not add and op=='部署' and old.startswith('@卡片') and n!=old:
-                if n in self.plan.get('cards',{}) or n in self.plan.get('portraits',{}):
-                    raise ValueError('新名字已有头像或卡位，请核对后再修改')
-                for key in ('cards','portraits','units','on_field'):
-                    mapping=self.plan.get(key,{})
-                    if old in mapping:mapping[n]=mapping.pop(old)
-                for action in self.plan['actions']:
-                    key=2 if isinstance(action,list) else 'name'
-                    if expand(action)['name']==old:action[key]=n
-            elif n!=old:b.pop('card',None);b.pop('slot',None)
-            if binding:
+            if not add and op=='部署' and old.startswith('@卡片') and n!=old and n not in options:
+                card_manager.rename(self.plan,old,n)
+            elif n!=old:
+                for key in ('card','slot','count'):b.pop(key,None)
+            if binding and (n not in options or messagebox.askyesno(
+                    '更新头像',f'重新绑定「{n}」所有同名部署的头像？选择否将沿用已有卡片。',parent=self.root)):
                 self.plan.setdefault('cards',{})[n]=binding[0]
                 self.plan.setdefault('portraits',{})[n]=binding[1]
             if add:self.index=len(self.plan['actions']);self.plan['actions'].append(b)
             else:self.plan['actions'][self.index]=b
         if target_tile is not None and target_kind=='deploy':
             self.dialog(f'部署到 ({x}, {y})',[
-                ('时机  F120 或 16+6',pretty(a['at'])),('干员名可留空，稍后点头像',''),
+                ('时机  F120 或 16+6',pretty(a['at'])),('选择卡片或输入名称，可留空','',options,True),
                 ('朝向（箱子选无）','右',list(FACES.values())),('部署费用  可留空','')],
-                lambda t,n,face,cost:apply(t,'部署',n,str(x),str(y),face,cost,'0'))
+                lambda t,n,face,cost,hold:apply(t,'部署',n,str(x),str(y),face,cost,'0',hold),after=a)
             return
         if target_tile is not None or (not add and not a['name'] and a['op']!='deploy'):
             self.dialog('按格位操作',[
                 ('时机  F120 或 16+6',pretty(a['at'])),('动作',OPS[a['op']],['技能','撤退']),
                 ('列 x  从左起 0',x),('行 y  从上起 0',y),
                 ('选人提前量  0 自动，9～60',a.get('lead',self.plan.get('lead',0)))],
-                lambda t,op,x,y,lead:apply(t,op,'',x,y,'无','',lead))
+                lambda t,op,x,y,lead,hold:apply(t,op,'',x,y,'无','',lead,hold),after=a)
             return
         self.dialog('添加操作' if add else '编辑操作',[
             ('时机  F120 或 16+6 或 16+20%',pretty(a['at'])),('动作',OPS[a['op']],list(OPS.values())),
-            ('干员名可留空，技能和撤退只需格位',a['name']),('列 x  新部署留空可点地图' if add else '列 x  从左起 0',x),('行 y  从上起 0',y),('朝向（箱子选无）',FACES[a['face']],list(FACES.values())),
-            ('部署费用  可留空',a.get('cost','')),('选人提前量  0 自动，9～60',a.get('lead',self.plan.get('lead',0)))],apply)
+            ('选择卡片或输入名称，可留空',a['name'],options,True),('列 x  新部署留空可点地图' if add else '列 x  从左起 0',x),('行 y  从上起 0',y),('朝向（箱子选无）',FACES[a['face']],list(FACES.values())),
+            ('部署费用  可留空',a.get('cost','')),('选人提前量  0 自动，9～60',a.get('lead',self.plan.get('lead',0)))],apply,after=a)
     def new(self):
         if self.discard():self.options(True)
     def options(self,new=False):
         p={} if new else self.plan
         modes={'opening':'开局费用推算','anchor':'已知绝对帧','relative':'相对暂停点'}
-        def apply(stage,mode,sync,start,base,natural,initial,early,late,practice,pause,allow,team):
+        def apply(stage,mode,sync,start,base,natural,initial,early,late,pause,allow,team):
             level(stage)
-            data=dict(stage=stage,clock='bar' if mode=='费用尺' else 'time',cycle=30,start_frame=int(start),sync=next(k for k,v in modes.items() if v==sync),late=int(late),practice=practice=='是',pause_end=pause=='是',allow_ambiguous=allow=='是',team=team)
+            data=dict(stage=stage,clock='bar' if mode=='费用尺' else 'time',cycle=30,start_frame=int(start),sync=next(k for k,v in modes.items() if v==sync),late=int(late),pause_end=pause=='是',allow_ambiguous=allow=='是',team=team)
             if not 0<=data['late']<=10:raise ValueError('容差 0～10')
             data['deploy_lead']=int(early)
             if not 1<=data['deploy_lead']<=10:raise ValueError('部署提前量 1～10 帧')
@@ -571,7 +608,7 @@ class Studio:
           ('关卡初始费用（纯费用轴免填）',p.get('stage_initial_dp','')),
           ('已自然回复费用数  可留空',p.get('natural_at_start','')),('检查起点费用  可留空',p.get('initial_dp','')),
           ('部署提前暂停  1～10 帧',p.get('deploy_lead',DEPLOY_LEAD)),
-          ('最大迟到帧  0～10',p.get('late',0)),('仅演习',yn[not p.get('practice',True)],yn),('结束后暂停',yn[not p.get('pause_end',True)],yn),
+          ('最大迟到帧  0～10',p.get('late',0)),('结束后暂停',yn[not p.get('pause_end',True)],yn),
           ('允许同显时确认',yn[not p.get('allow_ambiguous',False)],yn),('ArkLab 队伍规则',p.get('team','114'),['114','3'])],apply)
     @safe
     def lab(self):
@@ -628,25 +665,41 @@ class Studio:
         runbutton.pack(side='left')
         self.btn(row,'导出轴',export)
     @safe
-    def live(self):
+    def live(self,from_selected=False):
         if self.pending_tile:raise ValueError('请先点地图完成部署，或按 Esc 取消')
-        steps=compile_plan(self.plan)
-        if self.plan.get('clock')!='time':stage_base(self.plan)
-        if self.plan.get('clock')!='time' and economy(self.plan['stage'])[1]!=30:raise ValueError('该关不支持普通费用尺。可在轴设置明确选择估时，帧数无法验证。')
-        if self.plan.get('clock')!='time' and self.plan.get('sync')!='relative' and not self.plan.get('allow_ambiguous',False):
+        plan=self.plan
+        if from_selected:
+            chosen=self.tree.selection()
+            if not chosen:raise ValueError('请先在右侧选中要续打的操作')
+            plan=resume_plan(plan,int(chosen[0]))
+        steps=compile_plan(plan)
+        if from_selected:
+            first=first_step(plan)
+            target=next(a for a in steps if a.kind!='slow_point')
+            title='空操作' if target.kind=='wait' else f'{target.target} {OPS[target.kind]}'
+            summary=(f'续打第 {first}～{first+len(steps)-1} 步（含选中行）'
+                     f'\n首个操作：{title} · {target.when}'
+                     f'\n子弹时间选点：{target.slow_label}。请先退出选中面板，核对场上状态。')
+            if plan['_resume']['stop']:summary+='\n'+plan['_resume']['stop']+'，保持暂停。'
+        else:
+            summary=deployment_mode(plan)+'\n可在关内暂停，或停在编队界面并启用 AFA 开局暂停。\n在编队界面按 F8 会点击「开始行动」，请先核对关卡和编队。'
+            summary+='\n编队启动沿用游戏所选模式，正式战斗可能消耗理智。'
+        if plan.get('clock')!='time':stage_base(plan)
+        if plan.get('clock')!='time' and economy(plan['stage'])[1]!=30:raise ValueError('该关不支持普通费用尺。可在轴设置明确选择估时，帧数无法验证。')
+        if plan.get('clock')!='time' and plan.get('sync')!='relative' and not plan.get('allow_ambiguous',False):
             for i,a in enumerate(steps,1):
                 if a.frame is not None and len(matches(a.frame))>1:
                     raise ValueError(f'第 {i} 步费用条同显 {label(matches(a.frame))}，无法唯一确认。请调整时机，或在轴设置中允许同显时确认。')
-        if not messagebox.askokcancel('核对执行计划',f'{self.plan["stage"]}   {len(steps)} 步   '+('仅演习' if self.plan.get('practice',True) else '含正式战斗')+
-          '\n'+deployment_mode(self.plan)+
+        if not messagebox.askokcancel('核对执行计划',f'{plan["stage"]}   {len(steps)} 步'+
+          '\n'+summary+
           '\n请启动 AFA，W 绑定暂停选中，T 和 R 分别绑定 165 ms、30 ms 过帧。请勿移动鼠标。'+
-          ('\n估时模式，不能验证生效帧。' if self.plan.get('clock')=='time' else '\n纯费用轴，按当前费用和条内刻度确认。' if fee_only(self.plan) else '\n目标为暂停确认帧。开局推算要求还没有额外回费或扣费。')+
-          '\n请核对关卡和编队，暂停并保持 1 倍速。\n请先停止其他自动操作。不会替你选择关卡。\n\n确认管理员提示后切回游戏，按 F8 才会恢复执行。\nF10 急停，只停止工具，不会自动暂停游戏。'):return
+          ('\n估时模式，不能验证生效帧。' if plan.get('clock')=='time' else '\n纯费用轴，按当前费用和条内刻度确认。' if fee_only(plan) else '\n目标为暂停确认帧。开局推算要求还没有额外回费或扣费。')+
+          '\n请核对关卡和编队，保持 1 倍速。\n请先停止其他自动操作。不会替你选择关卡。\n\n确认管理员提示后切回游戏，按 F8 才会恢复执行。\nF10 急停，检测到战斗运行中会自动暂停。'):return
         runpath=LOCAL/datetime.datetime.now().strftime('plan-%Y%m%d-%H%M%S-%f.json')
-        runpath.write_text(json.dumps(self.plan,ensure_ascii=False,indent=2),encoding='utf8')
+        runpath.write_text(json.dumps(plan,ensure_ascii=False,indent=2),encoding='utf8')
         rc=ctypes.windll.shell32.ShellExecuteW(None,'runas',str(Path(sys.executable).with_name('python.exe')),f'-X utf8 runner.py "local/{runpath.name}" --live',str(ROOT),1)
         if rc<=32:raise RuntimeError('未取得管理员授权，未启动')
-        self.status.config(text='请看执行窗口。进入游戏按 F8 开始，F10 急停。')
+        self.status.config(text='请看执行窗口。切回游戏按 F8 开始，F10 急停。')
         self.root.after(1500,lambda:self.poll(runpath))
     def poll(self,path):
         logs=[f for f in LOCAL.glob('*/run.log') if f.stat().st_mtime>path.stat().st_mtime]

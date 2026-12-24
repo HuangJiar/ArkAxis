@@ -34,10 +34,9 @@ class Hud:
     dp:int
     tick:int
     paused:bool
-    practice:bool
     confidence:float
     def __str__(self):
-        return f'{self.dp} 费 + {self.tick} 格 · {"暂停" if self.paused else "运行"} · {"演习" if self.practice else "未确认演习"}'
+        return f'{self.dp} 费 + {self.tick} 格 · {"暂停" if self.paused else "运行"}'
 
 class Reader:
     def __init__(self, cycle=30):
@@ -66,9 +65,7 @@ class Reader:
         phase=round(float(filled.mean())*(self.cycle-1))
         if cost<99 and np.count_nonzero(filled!=(np.arange(len(row))<filled.sum()))>12:return None
         paused=self.is_paused(im)
-        red=area(im,900,105,155,32).astype('int16')
-        practice=bool(((red[:,:,2]-red[:,:,1])>34).mean()>.61)
-        return Hud(cost,min(phase,self.cycle-1),paused,practice,round(conf,3))
+        return Hud(cost,min(phase,self.cycle-1),paused,round(conf,3))
     @staticmethod
     def is_paused(im):
         # Two bars when running, solid triangle when paused.
@@ -76,3 +73,15 @@ class Reader:
         w=a.shape[1]
         lo,hi=np.percentile(a,[10,90])
         return bool(hi-lo>25 and (a[:,w//3:2*w//3]>(lo*.4+hi*.6)).mean()>.45)
+
+
+def battle_pause_state(im):
+    # Require positive evidence of both bars. A missing triangle alone can
+    # also mean a loading screen, an overlay or an obscured button.
+    if Reader.is_paused(im):return True
+    icon=cv.resize(area(im,2369,77,93,60)[:,:,1],(12,5),interpolation=cv.INTER_AREA)
+    bars=min(float(np.median(icon[:,3])),float(np.median(icon[:,8])))
+    gap=float(np.median(icon[:,5:7]))
+    edges=max(float(np.median(icon[:,0])),float(np.median(icon[:,-1])))
+    if bars-max(gap,edges)>30 and bars>60:return False
+    return None

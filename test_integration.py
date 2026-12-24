@@ -14,11 +14,11 @@ from test_axis import Log, Mock, example
 
 class GuardTests(unittest.TestCase):
     def test_live_options_before_input(self):
-        for key,value in [('practice',None),('practice',0),('allow_ambiguous','false'),
+        for key,value in [('allow_ambiguous','false'),
                           ('check_ready',[]),('pause_end',1),('late',-1),('lead',5)]:
             with self.subTest(key=key,value=value), self.assertRaises(ValueError):
                 compile_plan({**example(),key:value})
-        self.assertTrue(compile_plan(dict(example(),practice=False)))
+        self.assertTrue(compile_plan(dict(example(),practice=None)))
 
     def test_redeployment_cost(self):
         plan=example()

@@ -2,7 +2,6 @@
   "stage": "0-2",
   "stage_initial_dp": 10,
   "initial_dp": 12,
-  "practice": true,
   "pause_end": true,
   "check_refund": true,
   "cards": {

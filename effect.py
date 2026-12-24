@@ -7,7 +7,7 @@ import cv2 as cv
 from cards import locate,ready
 from hud import Reader
 from ruler import Ruler,label,Estimate
-from plan import compile_plan,integer,DEPLOY_LEAD
+from plan import first_step, compile_plan,integer,DEPLOY_LEAD
 
 def _dim_controls(im):
     h,w=im.shape[:2]
@@ -52,8 +52,8 @@ class Seeker:
         self.data=[]
         self.last_change=time.monotonic()
         self.snapshot()
-        if not self.h.paused or (plan.get('practice',True) and not self.h.practice):
-            raise ValueError('请先暂停演习')
+        if not self.h.paused:
+            raise ValueError('请先暂停战斗')
         if 'initial_dp' in plan and plan['initial_dp']!=self.h.dp:raise ValueError('起点费用不符')
         self.estimated=plan.get('clock')=='time'
         self.r=Estimate(plan,self.h) if self.estimated else Ruler(plan,self.h)
@@ -104,13 +104,14 @@ class Seeker:
             self.snapshot()
             if self.h.paused:raise RuntimeError('意外暂停')
             if time.monotonic()>self.deadline or (not self.estimated and time.monotonic()-self.last_change>2):
+                self.toggle(True)
                 raise RuntimeError('等候超时或费用条停滞')
-    def step(self,slow,remaining):
+    def step(self,slow,remaining,*,single=False):
         # A pulse can advance zero or more than one frame. Always re-read it.
         if not self.h.paused:raise RuntimeError('逐步逼近需要暂停')
         self.resume_at=time.monotonic()
         if slow:
-            key='R' if remaining==1 else 'T'
+            key='R' if single or remaining==1 else 'T'
             self.io.press(ord(key),.040)
             time.sleep(.32)
             self.snapshot()
@@ -144,10 +145,40 @@ class Seeker:
             self.approach(a,2 if slow else a.deploy_lead)
             self.toggle(True)
         self.log('初停 '+self.state()+f'，距目标 {self.r.distance(a)} 帧')
-        for _ in range(24):
+        pulses=0
+        while True:
             d=self.r.distance(a)
             if d<=0:break
-            if d>12:raise RuntimeError('暂停点与目标相距过远')
+            if a.step_before:
+                if not slow or not self.h.paused:
+                    raise RuntimeError('逐帧推进需要在暂停中选人')
+                if time.monotonic()>self.deadline:raise RuntimeError('逐帧等待超时，保持暂停')
+                if pulses>=24:raise RuntimeError('连续 24 次逐帧点动未见进展，保持暂停')
+                prior=self.h.tick
+                before=self.r.frames
+                self.step(True,d,single=True)
+                if not selected(self.im) or pointing(self.im):
+                    raise RuntimeError('逐帧点动后选人面板异常，保持暂停')
+                pulses=pulses+1 if self.h.tick==prior else 0
+                # Early cycles can go straight from tick 28 to 0.
+                if self.r.fee_only:
+                    jumped=(self.h.tick-prior)%self.r.cycle>1 and (prior,self.h.tick)!=(28,0)
+                else:
+                    jumped=self.r.frames[0]-before[-1]>1
+                if jumped:
+                    raise RuntimeError('逐帧点动检测到跨帧，保持暂停')
+                continue
+            if slow and a.dp is not None and d>2:
+                # A debit can move the target away again during a T/R pulse.
+                if time.monotonic()>self.deadline:raise RuntimeError('等待费用变化超时，保持暂停')
+                self.toggle(False)
+                self.wait_slow(a)
+                if not selected(self.im) or pointing(self.im):
+                    raise RuntimeError('等待费用变化时选中面板异常，保持暂停')
+                pulses=0
+                continue
+            if d>12 or pulses>=24:raise RuntimeError('暂停点与目标相距过远或过帧无进展')
+            pulses+=1
             self.step(slow,d)
             if slow and (not selected(self.im) or pointing(self.im)):
                 raise RuntimeError('点动后选人面板消失或进入方向盘，保持暂停')
@@ -308,20 +339,20 @@ class Seeker:
             if not selected(self.im):break
         if (gap==0 and not self.acceptable_frame(a)) or not self.h.paused or selected(self.im):
             raise RuntimeError('同帧选人需要已确认时机、已暂停且未打开面板')
-        point=a.slow_point if a.kind=='deploy' else a.path[0]
+        point=a.slow_point if a.kind in ('deploy','wait') else a.path[0]
         self.afa_tap(point,'同帧选人' if gap==0 else f'提前 {gap} 帧暂停选人')
         if self.r.distance(a)!=gap:raise RuntimeError('暂停选人期间目标间隔变化，未确认')
         if not selected(self.im) or pointing(self.im):
             raise RuntimeError('未识别到选人面板，请检查 AFA 是否运行且 W 绑定暂停选中，未确认')
         if gap:
             self.log(f'已暂停选中，子弹时间剩余 {gap} 帧 '+self.state())
-            if gap>2:
+            if gap>2 and not a.step_before:
                 self.toggle(False)
                 self.wait_slow(a)
                 if not selected(self.im) or pointing(self.im):
                     raise RuntimeError('减速后选中面板异常，保持暂停')
             self.reach(a,True)
-            if a.kind=='deploy':
+            if a.kind in ('deploy','wait'):
                 self.clear_slow_panel(a)
                 return
         # A skill can become ready on the very last pulse.
@@ -331,13 +362,20 @@ class Seeker:
         # A direction dial cannot be paused once opened while running.
         # Move into range first, then perform BOTH drags under pause.
         gap=None if self.estimated else self.r.distance(a)
+        falling=a.dp is not None and self.h.dp>a.dp
+        if falling:self.log(f'当前 {self.h.dp} 费，等待回落到 {a.when}')
         slowed=gap is not None and gap>a.slow_lead
-        if gap is not None and 0<gap<=a.slow_lead:
+        if gap is not None and gap>0 and (a.slow_before or a.step_before or gap<=a.slow_lead):
+            if a.step_before:self.log('上一步指定逐帧过时间，暂停选人后仅用 AFA R 推进')
+            if a.slow_before:self.log('上一步指定持续子弹时间，暂停选人后再推进')
             if not self.h.paused:raise RuntimeError('短间隔操作需要从暂停开始')
             self.select_paused(a,gap)
             if a.kind!='deploy':return
             slowed=True
         elif slowed:self.approach_slow(a)
+        if a.kind=='wait':
+            self.reach(a,False)
+            return
         if a.kind=='deploy':
             if not slowed:self.approach(a,3 if self.estimated else a.deploy_lead)
             self.reach(a,False)
@@ -380,17 +418,21 @@ class Seeker:
         pre=self.h
         frames=list(self.r.frames)
         self.log(f'#{i} {a.kind} {a.target} 目标 {a.when}，暂停确认 '+self.state())
-        self.stroke(self.io,*self.gestures(a)[-1][:3])
-        for _ in range(6):
-            time.sleep(.050)
-            self.snapshot()
-            if not self.h.paused or self.h.tick!=pre.tick:
-                raise RuntimeError('确认期间时间发生变化，无法核实生效帧')
-            if a.kind=='deploy' and pre.dp>self.h.dp:break
-            if a.kind=='retreat' and self.h.dp>pre.dp:break
-            if a.kind=='skill' and not selected(self.im):break
+        if a.kind!='wait':
+            self.stroke(self.io,*self.gestures(a)[-1][:3])
+            for _ in range(6):
+                time.sleep(.050)
+                self.snapshot()
+                if not self.h.paused or self.h.tick!=pre.tick:
+                    raise RuntimeError('确认期间时间发生变化，无法核实生效帧')
+                if a.kind=='deploy' and pre.dp>self.h.dp:break
+                if a.kind=='retreat' and self.h.dp>pre.dp:break
+                if a.kind=='skill' and not selected(self.im):break
         self.log.save(f'{i:02}-after',self.im)
-        if a.kind=='deploy':
+        if a.kind=='wait':
+            ok=self.r.distance(a)==0
+            evidence='空操作，保持暂停'
+        elif a.kind=='deploy':
             ok=pre.dp>self.h.dp and (a.cost is None or pre.dp-self.h.dp==a.cost)
             evidence=f'扣费 {pre.dp-self.h.dp}'
         elif a.kind=='retreat':
@@ -414,6 +456,11 @@ class Seeker:
 def execute_effects(io,plan,log):
     steps=compile_plan(plan)
     s=Seeker(io,plan,log)
+    resume=plan.get('_resume')
+    if resume:
+        first=next(a for a in steps if a.kind!='slow_point')
+        if selected(s.im):raise ValueError('续打前请退出选中面板，并保持游戏暂停')
+        if s.r.distance(first)<0:raise ValueError(f'续打目标 {first.when} 已过，当前 {s.state()}，尚未操作')
     if s.estimated and any(a.dp is not None and a.tick for a in steps):
         raise ValueError('估时模式不支持条内位置，请用帧或整数费')
     if not s.estimated and not plan.get('allow_ambiguous',False):
@@ -423,7 +470,7 @@ def execute_effects(io,plan,log):
                 candidates=matches(a.frame-s.r.offset)
                 if len(candidates)>1:
                     raise ValueError('同显不可分辨：'+label(f+s.r.offset for f in candidates)+'，尚未操作')
-    for i,a in enumerate(steps,1):
+    for i,a in enumerate(steps,first_step(plan)):
         if a.kind=='slow_point':
             log(f'#{i} 子弹时间选点修改 → {a.slow_label}')
             continue
@@ -440,6 +487,10 @@ def execute_effects(io,plan,log):
             except Exception as exc:log(f'停止时未复位：{exc}')
             raise
         else:io.end_action()
+    if resume and resume.get('stop'):
+        log.save('end',s.im)
+        log('停止：'+resume['stop']+'，保持暂停')
+        return
     if not plan.get('pause_end',True):s.toggle(False)
     log.save('end',s.im)
     log('操作序列已发完，请核对 effects.json 和逐步截图')

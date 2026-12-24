@@ -8,7 +8,7 @@ from paths import ROOT,RESOURCE
 DEPLOY_LEAD=5
 TILES=RESOURCE/'Arknights-Tile-Pos'
 DIR={'R':(1,0),'L':(-1,0),'U':(0,-1),'D':(0,1),'N':(0,0)}
-kind_alias={'部署':'deploy','技能':'skill','撤退':'retreat','子弹时间选点修改':'slow_point'}
+kind_alias={'空操作':'wait','部署':'deploy','技能':'skill','撤退':'retreat','子弹时间选点修改':'slow_point'}
 RIGHTMOST=(.954,.924)
 face_alias=dict(zip('右左上下无','RLUDN'))
 
@@ -74,6 +74,10 @@ class Action:
     deploy_lead:int=DEPLOY_LEAD
     slow_tile:tuple=()
     slow_point:tuple=RIGHTMOST
+    slow_before:bool=False
+    slow_after:bool=False
+    step_before:bool=False
+    step_after:bool=False
     @property
     def slow_lead(self):
         return self.lead or 24
@@ -82,6 +86,7 @@ class Action:
         return f'场上 {self.slow_tile}' if self.slow_tile else '底栏最右头像'
     @property
     def target(self):
+        if self.kind=='wait':return '空操作'
         return self.name or f'格位 {self.tile}'
     @property
     def when(self):
@@ -99,6 +104,9 @@ def unpack_action(item):
     if not isinstance(item,list):return item
     when,op,*values=item
     kind=kind_alias.get(op,op)
+    if kind=='wait':
+        if values:raise ValueError('空操作只需指定时机')
+        return dict(at=when,op=kind)
     if kind in ('skill','retreat') and (len(values)==2 or
             len(values)==1 and isinstance(values[0],(list,tuple))):
         return dict(at=when,op=kind,tile=values if len(values)==2 else values[0])
@@ -114,8 +122,67 @@ def deployment_mode(plan):
     if plan.get('clock')=='time':return '部署按估时执行'
     return '子弹时间默认选底栏最右头像'
 
+def resume_plan(plan, index):
+    """Build a separate, fee-only run starting at the selected zero-based row."""
+    from copy import deepcopy
+    actions = plan['actions']
+    if not 0 <= index < len(actions):
+        raise ValueError('请先选中要续打的操作')
+    start = plan.get('_resume', {}).get('first', 1)
+    active = dict(plan.get('on_field', {}))
+    deployed = set(active) | set(plan.get('_resume', {}).get('deployed', []))
+    slow = plan.get('_resume', {}).get('slow_tile')
+    hold = plan.get('_resume', {}).get('slow_before',False)
+    single = plan.get('_resume', {}).get('step_before',False)
+    stop = plan.get('_resume', {}).get('stop')
+    end = len(actions)
+    found = False
+    for i, raw in enumerate(actions):
+        item = unpack_action(raw)
+        kind = kind_alias.get(item['op'], item['op'])
+        if i >= index:
+            if kind == 'slow_point':
+                continue
+            if type(item.get('at')) is int:
+                end = i
+                stop = f"第 {start+i} 步为逻辑帧 F{item['at']}，续打在此步前停止"
+                break
+            found = True
+            continue
+        # Only reconstruct state. Earlier cards need not be bound or visible.
+        if kind!='slow_point':
+            hold=item.get('slow_after',False)
+            single=item.get('step_after',False)
+        name = item.get('name','')
+        if kind == 'slow_point':
+            slow = item.get('tile')
+        elif kind == 'deploy':
+            active[name] = item['tile']
+            deployed.add(name)
+        elif kind == 'retreat':
+            if name:
+                active.pop(name, None)
+            elif 'tile' in item:
+                active = {n:p for n,p in active.items() if tuple(p)!=tuple(item['tile'])}
+    if not found:
+        raise ValueError(stop or '所选位置之后没有可执行的费用操作')
+    out = deepcopy(dict(plan, actions=actions[index:end], on_field=active,
+                        clock='bar', sync='opening', start_frame=0,
+                        _resume=dict(first=start+index, slow_tile=slow,
+                                     deployed=sorted(deployed), stop=stop, slow_before=hold, step_before=single)))
+    for key in ('initial_dp','natural_at_start','stage_initial_dp'):
+        out.pop(key,None)
+    if stop:
+        out['pause_end'] = True
+    return out
+
+
+def first_step(plan):
+    return integer(plan.get('_resume', {}).get('first', 1),1)
+
+
 def compile_plan(plan, require=True):
-    for key in ('practice','allow_ambiguous','check_ready','pause_end'):
+    for key in ('allow_ambiguous','check_ready','pause_end'):
         if key in plan and type(plan[key]) is not bool:
             raise ValueError(f'{key} 必须是 JSON 布尔值 true 或 false')
     integer(plan.get('late',0),0,10)
@@ -133,7 +200,17 @@ def compile_plan(plan, require=True):
     steps=[]
     previous=-1
     slow_tile,slow_point=(),RIGHTMOST
-    for idx,item in enumerate(plan['actions'],1):
+    resume=plan.get('_resume',{})
+    if resume:
+        if speed!='bar' or plan.get('sync')=='anchor':
+            raise ValueError('续打仅支持纯费用轴')
+        deployed.update(resume.get('deployed',[]))
+        if resume.get('slow_tile') is not None:
+            slow_tile=tuple(resume['slow_tile'])
+            slow_point=coord(project(m,*slow_tile,False))
+    hold=resume.get('slow_before',False)
+    single=resume.get('step_before',False)
+    for idx,item in enumerate(plan['actions'],first_step(plan)):
         try:
             opts=unpack_action(item)
             kind=opts['op'];name=opts.get('name','')
@@ -149,9 +226,10 @@ def compile_plan(plan, require=True):
                                     slow_tile=slow_tile,slow_point=slow_point))
                 continue
             when=opts['at']
+            if resume and not isinstance(when,dict):raise ValueError('续打仅支持费用时机')
             if not isinstance(name,str):raise ValueError('干员名应为文本')
             if not name.strip():name=''
-            if kind not in ('deploy','skill','retreat'):raise ValueError('未知动作')
+            if kind not in ('deploy','skill','retreat','wait'):raise ValueError('未知动作')
             if isinstance(when,dict):
                 dp=integer(when['dp'],0,99)
                 if 'pct' in when:
@@ -167,7 +245,11 @@ def compile_plan(plan, require=True):
             lead=integer(opts.get('lead',plan.get('lead',0)),0,60)
             if 0<lead<9:raise ValueError('选人提前量应为 0 或 9～60')
             face='N';cost=None
-            if kind=='deploy':
+            if kind=='wait':
+                if name or 'tile' in opts:raise ValueError('空操作不需要干员或格位')
+                tile=()
+                path=[]
+            elif kind=='deploy':
                 if not name:raise ValueError('部署需要干员名或卡片代号')
                 x,y=opts['tile'];face=opts['face']
                 tile=(x,y)
@@ -210,7 +292,17 @@ def compile_plan(plan, require=True):
                 path=[coord(opts.get('select',project(m,x,y,False))),coord(opts.get('button',btn))]
                 if kind=='retreat':active.pop(name,None)
             early=integer(opts.get('deploy_lead',plan.get('deploy_lead',DEPLOY_LEAD)),1,10)
-            steps.append(Action(name,kind,tuple(tile),face,frame,dp,tick,lead,path,cost,early,slow_tile,slow_point))
+            after=opts.get('slow_after',False)
+            step_after=opts.get('step_after',False)
+            if any(type(v) is not bool for v in (hold,single,after,step_after)):
+                raise ValueError('slow_after 和 step_after 必须是布尔值')
+            if (hold and single) or (after and step_after):
+                raise ValueError('保持子弹时间与逐帧过时间不能同时开启')
+            if speed=='time' and (hold or single or after or step_after):
+                raise ValueError('保持子弹时间和逐帧过时间需要费用尺模式')
+            steps.append(Action(name,kind,tuple(tile),face,frame,dp,tick,lead,path,cost,early,
+                                slow_tile,slow_point,hold,after,single,step_after))
+            hold,single=after,step_after
         except (ValueError,KeyError,TypeError) as exc:
             raise ValueError(f'第 {idx} 步：{exc}') from exc
     if require and all(a.kind=='slow_point' for a in steps):raise ValueError('轴中缺少战斗操作')

@@ -5,7 +5,7 @@ from plan import compile_plan,level
 from ruler import Ruler,economy,fee_only,stage_base
 
 def hud(dp,tick):
-    return Hud(dp,tick,True,True,1)
+    return Hud(dp,tick,True,1)
 
 class PortableFeeTests(unittest.TestCase):
     def setUp(self):

@@ -34,6 +34,7 @@ def export_plan(plan):
     active={}
     for a in steps:
         if a.kind=='slow_point':continue
+        if a.kind=='wait':raise ValueError('ArkLab 暂不支持空操作，无法模拟等待费用循环的轴。')
         if not a.name:raise ValueError(f'{a.target} 没有唯一的部署记录，预演需要完整部署历史')
         if a.name.startswith('@卡片'):
             raise ValueError(f'{a.name} 仅供实操，预演前请在编辑中改为真实干员名')
@@ -66,7 +67,7 @@ def report_plan(report,index=0,current=None,resolve=True):
     out['actions']=deepcopy(row['actions'])
     out['sync']='opening'
     if current and level(current['stage'])['stageId']==level(report['stage'])['stageId']:
-        for k in ['cards','portraits','initial_dp','stage_initial_dp','cycle','practice','mouse','capture','check_ready','pause_end']:
+        for k in ['cards','portraits','initial_dp','stage_initial_dp','cycle','mouse','capture','check_ready','pause_end']:
             if k in current:out[k]=deepcopy(current[k])
     if resolve and row.get('inputs'):
         records=row['inputs']

@@ -61,9 +61,9 @@ class Tests(ut.TestCase):
         p['actions'][0]['at']=parse('16+30')
         with self.assertRaises(ValueError):compile_plan(p)
     def test_bar(self):
-        clock=Ruler(dict(stage='0-2',sync='relative',natural_at_start=11),Hud(15,29,False,True,1))
+        clock=Ruler(dict(stage='0-2',sync='relative',natural_at_start=11),Hud(15,29,False,1))
         def read(dp,t):
-            clock.observe(Hud(dp,t,False,True,1))
+            clock.observe(Hud(dp,t,False,1))
             return clock.frames[0]
         self.assertEqual([read(15,29),read(16,0),read(16,2),read(2,5),read(3,6)],[0,1,3,6,7])
         with self.assertRaises(RuntimeError):read(2,26)
@@ -86,7 +86,7 @@ class RealFrames(ut.TestCase):
     def test_reader(self):
         for n,cost,tick,pause in [('00-start',12,19,1),('01-before',16,6,0),('01-after',2,18,0),('02-before',45,10,0),('end',56,6,1)]:
             h=Reader().read(shot(n))
-            self.assertEqual((h.dp,h.tick,h.paused,h.practice),(cost,tick,pause,True))
+            self.assertEqual((h.dp,h.tick,h.paused),(cost,tick,pause))
     def test_ready(self):
         button=compile_plan(example())[1].path[-1]
         self.assertTrue(ready(shot('02-select'),button))
