@@ -694,7 +694,7 @@ class Studio:
           '\n'+summary+
           '\n请启动 AFA，W 绑定暂停选中，T 和 R 分别绑定 165 ms、30 ms 过帧。请勿移动鼠标。'+
           ('\n估时模式，不能验证生效帧。' if plan.get('clock')=='time' else '\n纯费用轴，按当前费用和条内刻度确认。' if fee_only(plan) else '\n目标为暂停确认帧。开局推算要求还没有额外回费或扣费。')+
-          '\n请核对关卡和编队，保持 1 倍速。\n请先停止其他自动操作。不会替你选择关卡。\n\n确认管理员提示后切回游戏，按 F8 才会恢复执行。\nF10 急停，只停止工具，不会自动暂停游戏。'):return
+          '\n请核对关卡和编队，保持 1 倍速。\n请先停止其他自动操作。不会替你选择关卡。\n\n确认管理员提示后切回游戏，按 F8 才会恢复执行。\nF10 急停，检测到战斗运行中会自动暂停。'):return
         runpath=LOCAL/datetime.datetime.now().strftime('plan-%Y%m%d-%H%M%S-%f.json')
         runpath.write_text(json.dumps(plan,ensure_ascii=False,indent=2),encoding='utf8')
         rc=ctypes.windll.shell32.ShellExecuteW(None,'runas',str(Path(sys.executable).with_name('python.exe')),f'-X utf8 runner.py "local/{runpath.name}" --live',str(ROOT),1)

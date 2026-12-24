@@ -30,7 +30,13 @@ def game():
 def key(code):
     return win32api.GetAsyncKeyState(code) < 0
 
+class EmergencyStop(InterruptedError):
+    pass
+
 class Client:
+    stopping=False
+    settle_until=0
+
     def __init__(self, capture='FramePool', mouse='Seize', *, write=False):
         dpi_init()
         self.h = game()
@@ -53,8 +59,8 @@ class Client:
         self.log = lambda message: None
 
     def check(self, active=False):
-        if self.cancel() or key(0x79):  # F10
-            raise InterruptedError('已急停')
+        if not self.stopping and (self.cancel() or key(0x79)):
+            raise EmergencyStop('F10 急停')
         if not gui.IsWindow(self.h) or gui.IsIconic(self.h) or gui.GetWindowText(self.h) != '明日方舟' or win32process.GetWindowThreadProcessId(self.h)[1] != self.pid:
             raise RuntimeError('游戏窗口消失、改变或最小化')
         if active and gui.GetForegroundWindow() != self.h:
@@ -154,7 +160,7 @@ class Client:
             self.down = False
             if not self.dev.post_touch_up().wait().succeeded:
                 raise RuntimeError('抬起鼠标失败，请检查游戏窗口')
-            self.center()
+            if not self.stopping:self.center()
 
     def settle_button(self,point):
         if not self.write or self.down or self.saved_cursor is None:
@@ -208,6 +214,8 @@ class Client:
         self.check(True)
         if not self.dev.post_key_down(code).wait().succeeded:
             raise RuntimeError(f'未能按下按键 {code}')
+        # Let in-flight AFA pulses and pause toggles finish before inspecting F10.
+        self.settle_until=time.monotonic()+(.30 if code in (ord('T'),ord('W'),ord('R')) else .14)
         try:
             time.sleep(seconds)
         finally:

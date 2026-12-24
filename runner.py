@@ -3,7 +3,8 @@ import json, time, datetime, sys, traceback
 import cv2 as cv
 from pathlib import Path
 from plan import first_step, ROOT, compile_plan, integer, deployment_mode
-from hud import Reader
+from hud import Reader,battle_pause_state
+import threading
 
 
 PAUSE=(.944,.072)
@@ -138,6 +139,46 @@ def prepare_battle(io,plan,log):
     raise RuntimeError('90 秒内未确认开局暂停，请检查游戏和 AFA。未再次点击开始行动')
 
 
+def watch_stop(done,pressed):
+    import pc
+    while not done.wait(.008):
+        if pc.key(0x79):
+            pressed.set()
+            return
+
+
+def pause_on_stop(io,log):
+    # Called only after unwinding execution. Ignore held F10 for cleanup,
+    # but keep the normal focus, window identity and size checks.
+    io.stopping=True
+    io.saved_cursor=None
+    try:
+        io.release()
+        delay=io.settle_until-time.monotonic()
+        if delay>0:time.sleep(delay)
+        running=0
+        for _ in range(6):
+            state=battle_pause_state(io.grab(True))
+            if state is True:
+                log('停止：F10 急停，游戏已暂停，未发送空格')
+                return
+            running=running+1 if state is False else 0
+            if running==2:break
+            time.sleep(.035)
+        else:
+            log('停止：F10 急停，未识别战斗暂停按钮，请手动核对')
+            return
+        io.press(32,.035)
+        for _ in range(8):
+            time.sleep(.065)
+            if battle_pause_state(io.grab(True)) is True:
+                log('停止：F10 急停，已自动暂停并确认')
+                return
+        log('停止：F10 急停，已发送一次空格但未确认暂停，请手动检查')
+    except Exception as exc:
+        log(f'停止：F10 急停，无法确认暂停，请手动检查。{exc}')
+
+
 def run(plan,armed_log=None):
     import pc
     import win32event, win32api
@@ -147,6 +188,8 @@ def run(plan,armed_log=None):
         log('停止：已有执行窗口，请先结束上一条轴')
         return False
     io=None
+    done=threading.Event()
+    pressed=threading.Event()
     try:
         (log.path/'plan.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2),encoding='utf8')
         steps=compile_plan(plan)
@@ -160,6 +203,8 @@ def run(plan,armed_log=None):
         mouse=plan.get('mouse','Seize')
         io=pc.Client(plan.get('capture','FramePool'),mouse,write=True)
         io.log=log
+        io.cancel=pressed.is_set
+        threading.Thread(target=watch_stop,args=(done,pressed),daemon=True).start()
         where='已暂停的战斗' if plan.get('_resume') else '编队界面或已暂停的战斗'
         log(f'请切回游戏，停在{where}，按 F8 开始执行，F10 急停。等待 180 秒。')
         deadline=time.monotonic()+180
@@ -172,14 +217,19 @@ def run(plan,armed_log=None):
                 log(f'输入 {mouse} 屏幕 {io.screen} 窗口 {pc.gui.GetWindowRect(io.h)} 鼠标 {pc.gui.GetCursorPos()}')
                 effective=prepare_battle(io,plan,log)
                 execute(io,effective,log)
+                io.check(True)
                 return True
             time.sleep(.015)
         raise RuntimeError('等待 F8 超时')
+    except pc.EmergencyStop:
+        pause_on_stop(io,log)
+        return False
     except Exception as e:
         log(f'停止：{e}')
         traceback.print_exc()
         return False
     finally:
+        done.set()
         if io:io.release()
         lock.Close()
 

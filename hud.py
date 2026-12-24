@@ -73,3 +73,15 @@ class Reader:
         w=a.shape[1]
         lo,hi=np.percentile(a,[10,90])
         return bool(hi-lo>25 and (a[:,w//3:2*w//3]>(lo*.4+hi*.6)).mean()>.45)
+
+
+def battle_pause_state(im):
+    # Require positive evidence of both bars. A missing triangle alone can
+    # also mean a loading screen, an overlay or an obscured button.
+    if Reader.is_paused(im):return True
+    icon=cv.resize(area(im,2369,77,93,60)[:,:,1],(12,5),interpolation=cv.INTER_AREA)
+    bars=min(float(np.median(icon[:,3])),float(np.median(icon[:,8])))
+    gap=float(np.median(icon[:,5:7]))
+    edges=max(float(np.median(icon[:,0])),float(np.median(icon[:,-1])))
+    if bars-max(gap,edges)>30 and bars>60:return False
+    return None
