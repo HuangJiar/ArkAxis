@@ -129,3 +129,70 @@ class ExtraTiming(unittest.TestCase):
         reader.ignore_bar=True
         self.assertEqual(reader.read(im).dp,47)
         self.assertEqual(reader.read(im).tick,0)
+
+    def test_named_timer_moves(self):
+        import json
+        from cooldown import reference,identify
+        im=self.shot('02-after.jpg')
+        ref=reference(im,timers(im)[0],'指定左卡')
+        p=axis(wait('CD60'),wait('CD59.1'))
+        p['cd_reference']=ref
+        q=resume_plan(json.loads(json.dumps(p)),1)
+        clock=Cooldown(im,q['cd_reference'])
+        self.assertEqual(clock.left,600)
+        dim=self.shot('03-select.jpg')
+        for width in [1280,1600,1920,2560]:
+            j=cv2.resize(dim,(width,width*9//16))
+            self.assertEqual(identify(j,timers(j),ref)[1],591)
+        moved=dim.copy()
+        moved[:,852:1030]=dim[:,1030:1208]
+        moved[:,1030:1208]=dim[:,852:1030]
+        self.assertEqual(identify(moved,timers(moved),ref),(1129,591))
+        clock.left=595
+        self.assertTrue(clock.update(moved))
+        self.assertEqual(clock.distance(compile_plan(q)[0]),0)
+        self.assertFalse(clock.update(self.shot('02-select.jpg')))
+
+    def test_equal_timer_values(self):
+        from cooldown import reference
+        im=self.shot('02-after.jpg')
+        ref=reference(im,timers(im)[0],'左卡')
+        im[980:1012,1084:1154]=im[980:1012,906:976]
+        self.assertEqual([v for _,v in timers(im)],[600,600])
+        self.assertEqual(Cooldown(im,ref).x,951)
+        im[:,1030:1208]=im[:,852:1030]
+        with self.assertRaisesRegex(ValueError,'唯一识别'):Cooldown(im,ref)
+
+    def test_choose_reference(self):
+        import tkinter as tk
+        from tkinter import ttk
+        import studio
+        root=tk.Tk()
+        root.withdraw()
+        self.addCleanup(root.destroy)
+        with patch('studio.history',return_value={}):
+            app=studio.Studio(root)
+        app.plan=axis(wait('CD60'))
+        app.image=self.shot('02-after.jpg')
+        def children(w):
+            for child in w.winfo_children():
+                yield child
+                yield from children(child)
+        for action in ['确认参照','恢复默认（最右侧）']:
+            with patch.object(tk.Canvas,'bind',autospec=True) as bind:
+                app.choose_timer()
+            window=next(c for c in root.winfo_children() if isinstance(c,tk.Toplevel))
+            widgets=list(children(window))
+            if action=='确认参照':
+                canvas=next(c for c in widgets if isinstance(c,tk.Canvas))
+                from types import SimpleNamespace
+                click=next(args[2] for args,_ in bind.call_args_list if args[:2]==(canvas,'<Button-1>'))
+                click(SimpleNamespace(x=app.px(424),y=app.px(58)))
+                next(c for c in widgets if isinstance(c,ttk.Combobox)).set('左卡')
+            with patch('studio.messagebox.showerror') as error:
+                next(c for c in widgets if isinstance(c,ttk.Button) and c.cget('text')==action).invoke()
+                error.assert_not_called()
+            if action=='确认参照':
+                self.assertEqual(app.plan['cd_reference']['name'],'左卡')
+                self.assertIn('CD60.0',app.desc.cget('text'))
+            else:self.assertNotIn('cd_reference',app.plan)

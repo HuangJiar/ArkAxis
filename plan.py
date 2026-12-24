@@ -329,6 +329,9 @@ def compile_plan(plan, require=True):
             raise ValueError(f'第 {idx} 步：{exc}') from exc
     timed=[a for a in steps if a.kind not in ('pulse','slow_point')]
     if any(a.cd is not None for a in timed):
+        ref=plan.get('cd_reference')
+        if ref is not None and (not isinstance(ref,dict) or not all(isinstance(ref.get(k),str) and ref[k] for k in ('name','chip'))):
+            raise ValueError('再部署参照无效，请重新指定')
         if any(a.cd is None for a in timed):raise ValueError('再部署计时请单独执行，或从第一条 CD 操作续打')
         if any(a.cd<b.cd for a,b in zip(timed,timed[1:])):raise ValueError('再部署剩余时间应逐步减少')
     if require and all(a.kind=='slow_point' for a in steps):raise ValueError('轴中缺少战斗操作')

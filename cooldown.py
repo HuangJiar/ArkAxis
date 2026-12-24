@@ -1,4 +1,5 @@
 """Read red cooldown cards in tenths. No extrapolation between observations."""
+import base64
 from pathlib import Path
 import cv2 as cv
 import numpy as np
@@ -41,14 +42,75 @@ def timers(im):
     return sorted(found.items())
 
 
+def center(dot,value):
+    # The decimal shifts by half a digit when the tens place disappears.
+    return dot-(10 if value>=100 else 0)
+
+
+def appearance(im,dot,value):
+    h,w=im.shape[:2]
+    cx=center(dot,value)
+    strip=cv.resize(im[round(875*h/1080):],(1920,205),interpolation=cv.INTER_AREA)
+    x=max(0,cx-22)
+    region=strip[:,x:cx+23,1]
+    # Find the decimal again to account for the vertical offset of moving cards.
+    cy=122
+    for threshold in (130,76):
+        boxes=cv.connectedComponentsWithStats((region>threshold).astype('uint8'))[2][1:]
+        hits=[int(y+height-13) for xx,y,width,height,_ in boxes
+              if 3<=width<=8 and 3<=height<=8 and abs(xx+x+width//2-dot)<=2 and 120<=y+height<=145]
+        if hits:
+            cy=hits[0]
+            break
+    if cx<62 or cx+62>1920:return None
+    # Ignore the changing ring, text, card borders and deployment cost.
+    red=strip[:,:,2]
+    crop=red[cy-52:cy+64,cx-62:cx+62]
+    if crop.shape!=(116,124):return None
+    yy,xx=np.mgrid[-52:64,-62:62]
+    valid=(xx**2+yy**2>55**2)
+    smooth=cv.GaussianBlur(crop,(5,5),1.2)
+    data=smooth[2::3,2::3][valid[2::3,2::3]]
+    if data.std()<1.5:return None
+    return data
+
+
+def reference(im,choice,name):
+    chip=appearance(im,*choice)
+    if chip is None:raise ValueError('冷却卡外观不清晰，请换用普通暂停截图')
+    return dict(name=name.strip() or '指定干员',chip=base64.b64encode(chip.tobytes()).decode())
+
+
+def scores(im,seen,ref):
+    model=np.frombuffer(base64.b64decode(ref['chip'],validate=True),np.uint8)
+    result=[]
+    for item in seen:
+        data=appearance(im,*item)
+        if data is None:continue
+        if data.size!=model.size:raise ValueError('再部署参照数据无效，请重新指定')
+        score=float(cv.matchTemplate(data,model,cv.TM_CCOEFF_NORMED)[0,0])
+        result.append((score,item))
+    return sorted(result,reverse=True)
+
+
+def identify(im,seen,ref):
+    ranked=scores(im,seen,ref)
+    if not ranked or ranked[0][0]<.65:return None
+    if len(ranked)>1 and ranked[0][0]-ranked[1][0]<.075:return None
+    return ranked[0][1]
+
+
 class Cooldown:
     fee_only=False
     offset=0
-    def __init__(self,im):
+    def __init__(self,im,ref=None):
+        self.ref=ref
         seen=timers(im)
         if not seen:raise ValueError('未识别到红色再部署倒计时，请在干员冷却期间暂停')
-        self.x,self.left=seen[-1]
-        if len([v for _,v in seen if abs(self.left-v)<=5])!=1:
+        chosen=seen[-1] if ref is None else identify(im,seen,ref)
+        if chosen is None:raise ValueError('未唯一识别指定的再部署参照，请核对冷却卡和外观')
+        self.x,self.left=chosen
+        if ref is None and len([v for _,v in seen if abs(self.left-v)<=5])!=1:
             raise ValueError('存在过于接近的冷却时间，无法唯一追踪')
         self.start=self.left
         if self.left<=0:raise ValueError('再部署倒计时已结束')
@@ -61,7 +123,12 @@ class Cooldown:
         return (self.left-a.cd)*3
 
     def update(self,im):
-        candidates=[(x,v) for x,v in timers(im) if 0<=self.left-v<=5 and v>0]
+        seen=timers(im)
+        if self.ref is not None:
+            chosen=identify(im,seen,self.ref)
+            if chosen is None:return False
+            seen=[chosen]
+        candidates=[(x,v) for x,v in seen if 0<=self.left-v<=5 and v>0]
         if len(candidates)!=1:return False
         self.x,self.left=candidates[0]
         return True

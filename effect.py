@@ -59,7 +59,9 @@ class Seeker:
         if 'initial_dp' in plan and plan['initial_dp']!=self.h.dp:raise ValueError('起点费用不符')
         self.estimated=plan.get('clock')=='time'
         if uses_cd(plan):
-            self.r=Cooldown(self.im)
+            ref=plan.get('cd_reference')
+            self.r=Cooldown(self.im,ref)
+            log('再部署参照 '+(ref['name'] if ref else '最右侧冷却卡')+f' · CD{self.r.left/10:.1f}')
         else:
             self.r=Estimate(plan,self.h) if self.estimated else Ruler(plan,self.h)
         log.save('00-start',self.im)
@@ -94,7 +96,7 @@ class Seeker:
                         if h.tick!=self.h.tick:self.last_change=time.monotonic()
                 self.h=h;self.last_read=time.monotonic()
                 return
-        if isinstance(getattr(self,'r',None),Cooldown):raise RuntimeError('再部署倒计时或费用不可读，或有多个相近读数，停止确认')
+        if isinstance(getattr(self,'r',None),Cooldown):raise RuntimeError('再部署参照无法唯一追踪或费用不可读，停止确认')
         raise RuntimeError('费用条不可读，停止确认')
     def toggle(self,paused):
         if self.h.paused==paused:return

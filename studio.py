@@ -19,7 +19,7 @@ from cards import encode, locate
 import bridge
 import portraits
 import card_manager
-from cooldown import timers
+from cooldown import timers,center,identify,reference
 from plan import uses_cd, unpack_action, deployment_mode, resume_plan, first_step
 from ruler import hint,Ruler,economy,label,matches,fee_only,stage_base
 import threading, queue, tempfile
@@ -162,7 +162,8 @@ class Studio:
             btn(bar,label,fn)
         extra=ttk.Frame(right);extra.pack(fill='x')
         btn(extra,'过1帧',self.add_pulse)
-        ttk.Label(extra,text='再部署计时试用 · 时机填 CD59.1',foreground=MUTED).pack(side='left')
+        btn(extra,'再部署参照',self.choose_timer)
+        ttk.Label(extra,text='时机示例 CD59.1',foreground=MUTED).pack(side='left')
         wrap=ttk.Frame(right);wrap.pack(fill='both',expand=True,pady=self.px(7))
         self.tree=ttk.Treeview(wrap,show='headings',columns=('n','t','op','name','xy','dir'),selectmode='browse')
         sb=ttk.Scrollbar(wrap,orient='vertical',command=self.tree.yview)
@@ -339,6 +340,86 @@ class Studio:
             actions.insert(self.index,item)
         else:actions[self.index]=item
         self.refresh()
+    @safe
+    def choose_timer(self):
+        self.cancel_tile()
+        ref=self.plan.get('cd_reference')
+        if self.image is None:
+            if ref and messagebox.askyesno('再部署参照','尚未读取画面。要恢复默认的最右侧冷却卡吗？',parent=self.root):
+                self.plan.pop('cd_reference')
+                self.refresh()
+                self.describe()
+                return
+            if not ref:raise ValueError('先读取游戏或打开有红色冷却卡的截图')
+            return
+        im=self.image
+        seen=timers(im)
+        w=tk.Toplevel(self.root)
+        w.title('再部署计时参照')
+        w.transient(self.root)
+        w.configure(bg=PAPER,padx=self.px(14),pady=self.px(12))
+        w.resizable(False,False)
+        w.bind('<Escape>',lambda _:w.destroy())
+        ttk.Label(w,text='点击下方红色冷却卡。名称仅用于标注，执行时按冷却卡外观识别。').pack(anchor='w')
+        width=self.px(864)
+        height=self.px(97)
+        c=tk.Canvas(w,width=width,height=height,bg=INK,highlightthickness=0,cursor='crosshair')
+        c.pack(pady=self.px(10))
+        band=im[round(.8*im.shape[0]):]
+        c.pic=ImageTk.PhotoImage(Image.fromarray(cv.cvtColor(band,cv.COLOR_BGR2RGB)).resize((width,height)))
+        c.create_image(0,0,image=c.pic,anchor='nw')
+        row=ttk.Frame(w)
+        row.pack(fill='x')
+        ttk.Label(row,text='干员名（可留空）').pack(side='left')
+        label=tk.StringVar(w,value=ref['name'] if ref else '')
+        ttk.Combobox(row,textvariable=label,values=card_manager.names(self.plan),width=18).pack(side='left')
+        status=ttk.Label(row,foreground=TEAL)
+        status.pack(side='left',padx=self.px(12))
+        choice=identify(im,seen,ref) if ref else None
+        def mark():
+            c.delete('mark')
+            for x,v in seen:
+                mid=center(x,v)*width/1920
+                dx=width*59/1920
+                c.create_rectangle(mid-dx,height*.19,mid+dx,height-4,outline='#50ffbe' if choice==(x,v) else '#ffc964',
+                                   width=3 if choice==(x,v) else 1,tags='mark')
+            status.config(text=f'已选 CD{choice[1]/10:.1f}' if choice else
+                          '请点击带框的冷却卡' if seen else '未识别到冷却卡，请更换截图')
+        def click(event):
+            nonlocal choice
+            hits=[item for item in seen if abs(center(*item)-event.x*1920/width)<=62 and event.y>=height*.15]
+            if len(hits)!=1:
+                status.config(text='请点击红色倒计时数字中心')
+                return
+            if choice!=hits[0]:label.set('')
+            choice=hits[0]
+            mark()
+        def save(reset=False):
+            if reset:
+                self.plan.pop('cd_reference',None)
+            else:
+                if not choice:
+                    status.config(text='请先选中一张冷却卡')
+                    return
+                try:
+                    data=reference(im,choice,label.get())
+                    if identify(im,seen,data)!=choice:raise ValueError('本图无法唯一识别，请换一张截图')
+                except ValueError as exc:
+                    messagebox.showerror('无法绑定',str(exc),parent=w)
+                    return
+                self.plan['cd_reference']=data
+            w.destroy()
+            self.refresh()
+            self.describe()
+        mark()
+        c.bind('<Button-1>',click)
+        buttons=ttk.Frame(w)
+        buttons.pack(fill='x',pady=self.px(8))
+        self.btn(buttons,'恢复默认（最右侧）',lambda:save(True))
+        self.btn(buttons,'确认参照',save,'Go.TButton','right')
+        self.btn(buttons,'取消',w.destroy,side='right')
+        w.grab_set()
+
     def add_pulse(self):
         self.cancel_tile()
         actions=self.plan['actions']
@@ -452,11 +533,18 @@ class Studio:
         if im is None or abs(im.shape[1]/im.shape[0]-16/9)>.005:raise ValueError('请选择无边框 16:9 截图')
         self.image=im;self.source=label;self.describe()
     def describe(self):
-        if self.image is None:self.desc.config(text='请先读取游戏或打开一张暂停截图');return
+        if self.image is None:
+            ref=self.plan.get('cd_reference')
+            self.desc.config(text='请先读取游戏或打开一张暂停截图'+(' · 再部署参照 '+ref['name'] if ref else ''))
+            return
         h=Reader(self.plan.get('cycle',30)).read(self.image)
         text=self.source+'   ·   '+(str(h) if h else '未识别费用条')
         seen=timers(self.image)
-        if seen:text+=f' · 右侧冷却 CD{seen[-1][1]/10:.1f}'
+        ref=self.plan.get('cd_reference')
+        if ref:
+            match=identify(self.image,seen,ref)
+            text+=' · 参照 '+ref['name']+(f' CD{match[1]/10:.1f}' if match else '（未匹配）')
+        elif seen:text+=f' · 右侧冷却 CD{seen[-1][1]/10:.1f}'
         if uses_cd(self.plan):return self.desc.config(text=text)
         if h and self.plan.get('clock')!='time':
             try:
@@ -714,7 +802,8 @@ class Studio:
         cd=uses_cd(plan)
         if cd:
             if not from_selected:summary=deployment_mode(plan)
-            summary+='\n请在关内暂停，确认最右侧红色冷却卡为计时卡。'
+            ref=plan.get('cd_reference')
+            summary+='\n请在关内暂停。再部署参照为 '+(ref['name'] if ref else '最右侧红色冷却卡')
         elif plan.get('clock')!='time':stage_base(plan)
         if not cd and plan.get('clock')!='time' and economy(plan['stage'])[1]!=30:raise ValueError('该关不支持普通费用尺。可在轴设置明确选择估时，帧数无法验证。')
         if plan.get('clock')!='time' and plan.get('sync')!='relative' and not plan.get('allow_ambiguous',False):
