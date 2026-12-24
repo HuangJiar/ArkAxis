@@ -14,7 +14,7 @@ import bridge
 TRIAL=ROOT/'local/20261219-150229-039892'
 FIFTH=ROOT/'local/20261219-150948-804932'
 FOURTH=ROOT/'local/20261219-150438-521505'
-def sample(dp,mark):return Hud(dp,mark,True,True,1)
+def sample(dp,mark):return Hud(dp,mark,True,1)
 
 class RulerTests(ut.TestCase):
     @ut.skipUnless((ROOT/'local/20261220-000453-417664/00-start.jpg').exists(),'需要 2-10 演习记录')

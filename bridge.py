@@ -67,7 +67,7 @@ def report_plan(report,index=0,current=None,resolve=True):
     out['actions']=deepcopy(row['actions'])
     out['sync']='opening'
     if current and level(current['stage'])['stageId']==level(report['stage'])['stageId']:
-        for k in ['cards','portraits','initial_dp','stage_initial_dp','cycle','practice','mouse','capture','check_ready','pause_end']:
+        for k in ['cards','portraits','initial_dp','stage_initial_dp','cycle','mouse','capture','check_ready','pause_end']:
             if k in current:out[k]=deepcopy(current[k])
     if resolve and row.get('inputs'):
         records=row['inputs']

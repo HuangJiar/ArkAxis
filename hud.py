@@ -34,10 +34,9 @@ class Hud:
     dp:int
     tick:int
     paused:bool
-    practice:bool
     confidence:float
     def __str__(self):
-        return f'{self.dp} 费 + {self.tick} 格 · {"暂停" if self.paused else "运行"} · {"演习" if self.practice else "未确认演习"}'
+        return f'{self.dp} 费 + {self.tick} 格 · {"暂停" if self.paused else "运行"}'
 
 class Reader:
     def __init__(self, cycle=30):
@@ -66,9 +65,7 @@ class Reader:
         phase=round(float(filled.mean())*(self.cycle-1))
         if cost<99 and np.count_nonzero(filled!=(np.arange(len(row))<filled.sum()))>12:return None
         paused=self.is_paused(im)
-        red=area(im,900,105,155,32).astype('int16')
-        practice=bool(((red[:,:,2]-red[:,:,1])>34).mean()>.61)
-        return Hud(cost,min(phase,self.cycle-1),paused,practice,round(conf,3))
+        return Hud(cost,min(phase,self.cycle-1),paused,round(conf,3))
     @staticmethod
     def is_paused(im):
         # Two bars when running, solid triangle when paused.

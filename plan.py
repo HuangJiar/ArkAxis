@@ -182,7 +182,7 @@ def first_step(plan):
 
 
 def compile_plan(plan, require=True):
-    for key in ('practice','allow_ambiguous','check_ready','pause_end'):
+    for key in ('allow_ambiguous','check_ready','pause_end'):
         if key in plan and type(plan[key]) is not bool:
             raise ValueError(f'{key} 必须是 JSON 布尔值 true 或 false')
     integer(plan.get('late',0),0,10)

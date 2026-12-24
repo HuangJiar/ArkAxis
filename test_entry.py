@@ -45,10 +45,10 @@ class EntryTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):prepare_battle(io,plan,Log())
             io.send.assert_not_called()
 
-    @patch('runner.Reader.read',return_value=Hud(10,1,True,False,1.))
-    def test_direct_start_still_checks_practice(self,*_):
+    @patch('runner.Reader.read',return_value=Hud(10,1,True,1.))
+    def test_direct_start_ignores_legacy_flag(self,*_):
         io=Mock()
-        with self.assertRaisesRegex(RuntimeError,'演习标志'):prepare_battle(io,{},Log())
+        prepare_battle(io,{'practice':True},Log())
         io.send.assert_not_called()
 
     def test_changed(self,_):
@@ -58,7 +58,7 @@ class EntryTests(unittest.TestCase):
         io.send.assert_not_called()
         io.end_action.assert_called_once()
 
-    @patch('runner.Reader.read',return_value=Hud(10,1,True,True,1.))
+    @patch('runner.Reader.read',return_value=Hud(10,1,True,1.))
     def test_already_paused(self,*_):
         io=Mock()
         prepare_battle(io,{},Log())
@@ -69,11 +69,11 @@ class EntryTests(unittest.TestCase):
     def test_loading(self,read,_):
         io=Mock()
         io.grab.return_value=squad('Normal')
-        paused=Hud(10,1,True,False,1.)
-        read.side_effect=[None,None,Hud(10,0,False,False,1.),paused,paused]
+        paused=Hud(10,1,True,1.)
+        read.side_effect=[None,None,Hud(10,0,False,1.),paused,paused]
         plan={'practice':True}
         effective=prepare_battle(io,plan,Log())
-        self.assertFalse(effective['practice'])
+        self.assertIs(effective,plan)
         self.assertTrue(plan['practice'])
         self.assertEqual(io.send.call_count,2)
         io.space.assert_not_called()

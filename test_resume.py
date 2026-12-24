@@ -69,7 +69,7 @@ class ResumeTests(unittest.TestCase):
 
     @patch('effect.Reader.read')
     def test_stop_before_frame(self,read):
-        read.return_value=Hud(13,0,True,True,1.)
+        read.return_value=Hud(13,0,True,1.)
         io=Mock()
         io.grab.return_value=np.zeros((540,960,3),np.uint8)
         log=Log()
@@ -85,7 +85,7 @@ class ResumeTests(unittest.TestCase):
     def test_late_and_panel(self,read):
         io=Mock()
         io.grab.return_value=np.zeros((540,960,3),np.uint8)
-        read.return_value=Hud(13,1,True,True,1.)
+        read.return_value=Hud(13,1,True,1.)
         with self.assertRaisesRegex(ValueError,'已过'):
             execute_effects(io,resume_plan(self.axis(),2),Log())
         with patch('effect.selected',return_value=True),self.assertRaisesRegex(ValueError,'选中面板'):

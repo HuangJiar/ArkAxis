@@ -74,10 +74,8 @@ def prepare_battle(io,plan,log):
     reader=Reader(plan.get('cycle',30))
     im=io.grab(True)
     h=reader.read(im)
-    practice=plan.get('practice',True)
     if h:
         if not h.paused:raise RuntimeError('战斗正在运行，请先暂停')
-        if practice and not h.practice:raise RuntimeError('仅演习模式未识别到演习标志')
         return plan
     if plan.get('_resume'):
         raise RuntimeError('从选中操作执行需要在关内暂停，不会点击开始行动')
@@ -105,11 +103,11 @@ def prepare_battle(io,plan,log):
         time.sleep(.12)
         im=io.grab(True)
         h=reader.read(im)
-        if h and h.paused and (not exercise or h.practice):
-            sample=(h.dp,h.tick,h.practice)
+        if h and h.paused:
+            sample=(h.dp,h.tick)
             if previous==sample:
                 log(f'已确认开局暂停 · {h}')
-                return dict(plan,practice=exercise)
+                return plan
             previous=sample
         else:
             previous=None

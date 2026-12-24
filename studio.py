@@ -207,7 +207,7 @@ class Studio:
         else:self.status.config(text='先添加操作，再绑定卡位。')
         if self.steps:
             unresolved=[s.name for s in self.steps if s.kind=='deploy' and s.path[0] is None]
-            self.status.config(text=('需要绑定卡位   '+'、'.join(unresolved)) if unresolved else f'共 {len(self.steps)} 步    ·    编辑模式，未发送输入    ·    '+('关内启动仅演习' if self.plan.get('practice',True) else '允许普通战斗'))
+            self.status.config(text=('需要绑定卡位   '+'、'.join(unresolved)) if unresolved else f'共 {len(self.steps)} 步    ·    编辑模式，未发送输入')
             if any(s.kind=='deploy' for s in self.steps):
                 self.status.config(text=self.status.cget('text')+'  ·  '+deployment_mode(self.plan))
         for i,raw in enumerate(self.plan['actions']):
@@ -586,9 +586,9 @@ class Studio:
     def options(self,new=False):
         p={} if new else self.plan
         modes={'opening':'开局费用推算','anchor':'已知绝对帧','relative':'相对暂停点'}
-        def apply(stage,mode,sync,start,base,natural,initial,early,late,practice,pause,allow,team):
+        def apply(stage,mode,sync,start,base,natural,initial,early,late,pause,allow,team):
             level(stage)
-            data=dict(stage=stage,clock='bar' if mode=='费用尺' else 'time',cycle=30,start_frame=int(start),sync=next(k for k,v in modes.items() if v==sync),late=int(late),practice=practice=='是',pause_end=pause=='是',allow_ambiguous=allow=='是',team=team)
+            data=dict(stage=stage,clock='bar' if mode=='费用尺' else 'time',cycle=30,start_frame=int(start),sync=next(k for k,v in modes.items() if v==sync),late=int(late),pause_end=pause=='是',allow_ambiguous=allow=='是',team=team)
             if not 0<=data['late']<=10:raise ValueError('容差 0～10')
             data['deploy_lead']=int(early)
             if not 1<=data['deploy_lead']<=10:raise ValueError('部署提前量 1～10 帧')
@@ -608,7 +608,7 @@ class Studio:
           ('关卡初始费用（纯费用轴免填）',p.get('stage_initial_dp','')),
           ('已自然回复费用数  可留空',p.get('natural_at_start','')),('检查起点费用  可留空',p.get('initial_dp','')),
           ('部署提前暂停  1～10 帧',p.get('deploy_lead',DEPLOY_LEAD)),
-          ('最大迟到帧  0～10',p.get('late',0)),('关内启动仅演习',yn[not p.get('practice',True)],yn),('结束后暂停',yn[not p.get('pause_end',True)],yn),
+          ('最大迟到帧  0～10',p.get('late',0)),('结束后暂停',yn[not p.get('pause_end',True)],yn),
           ('允许同显时确认',yn[not p.get('allow_ambiguous',False)],yn),('ArkLab 队伍规则',p.get('team','114'),['114','3'])],apply)
     @safe
     def lab(self):
@@ -690,7 +690,7 @@ class Studio:
             for i,a in enumerate(steps,1):
                 if a.frame is not None and len(matches(a.frame))>1:
                     raise ValueError(f'第 {i} 步费用条同显 {label(matches(a.frame))}，无法唯一确认。请调整时机，或在轴设置中允许同显时确认。')
-        if not messagebox.askokcancel('核对执行计划',f'{plan["stage"]}   {len(steps)} 步   '+('关内启动仅演习' if plan.get('practice',True) else '含正式战斗')+
+        if not messagebox.askokcancel('核对执行计划',f'{plan["stage"]}   {len(steps)} 步'+
           '\n'+summary+
           '\n请启动 AFA，W 绑定暂停选中，T 和 R 分别绑定 165 ms、30 ms 过帧。请勿移动鼠标。'+
           ('\n估时模式，不能验证生效帧。' if plan.get('clock')=='time' else '\n纯费用轴，按当前费用和条内刻度确认。' if fee_only(plan) else '\n目标为暂停确认帧。开局推算要求还没有额外回费或扣费。')+

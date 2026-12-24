@@ -16,7 +16,7 @@ def plan(*items):
     return dict(stage='0-2',actions=list(items),allow_ambiguous=True)
 
 def hud(dp,tick):
-    return Hud(dp,tick,True,True,1)
+    return Hud(dp,tick,True,1)
 
 class WaitTests(unittest.TestCase):
     def test_editor(self):

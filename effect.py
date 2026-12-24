@@ -52,8 +52,8 @@ class Seeker:
         self.data=[]
         self.last_change=time.monotonic()
         self.snapshot()
-        if not self.h.paused or (plan.get('practice',True) and not self.h.practice):
-            raise ValueError('请先暂停演习')
+        if not self.h.paused:
+            raise ValueError('请先暂停战斗')
         if 'initial_dp' in plan and plan['initial_dp']!=self.h.dp:raise ValueError('起点费用不符')
         self.estimated=plan.get('clock')=='time'
         self.r=Estimate(plan,self.h) if self.estimated else Ruler(plan,self.h)
