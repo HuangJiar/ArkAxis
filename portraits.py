@@ -8,7 +8,10 @@ from cards import strip, encode, locate
 from plan import ROOT, TILES
 
 BOOK=ROOT/'config/portraits.json'
-INDEX=ROOT/'local/avatars/index.npz'
+BUNDLED=ROOT/'assets/avatars/index.npz'
+LOCAL_INDEX=ROOT/'local/avatars/index.npz'
+INDEX=LOCAL_INDEX if LOCAL_INDEX.is_file() and (
+    not BUNDLED.is_file() or LOCAL_INDEX.stat().st_mtime>BUNDLED.stat().st_mtime) else BUNDLED
 
 
 @lru_cache(maxsize=1)

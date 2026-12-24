@@ -73,7 +73,7 @@
   也可先右键头像或点「添加」，新增部署时列和行都留空，确定后左键点地图选格，Esc 取消。
   技能或撤退只需格位和时机，无需名字、头像或底栏卡位。选中步骤后左键地图可改格。
   实操直接点击指定格位。预演按部署和撤退历史推断干员，缺少唯一部署记录时会提示补全历史。
-  匹配使用 MAA 的 template/avatar、可选的 local/avatars/index.npz 和 config/portraits.json。皮肤、遮挡、
+  匹配使用内置的 assets/avatars/index.npz 或更新的本机索引、MAA 的 template/avatar 和可选的 config/portraits.json。皮肤、遮挡、
   分辨率和界面缩放可能导致识别失败。请检查每个匹配，必要时选中部署再左键点头像手动绑定。
   1  点「新建」或「打开 JSON」。支持 0-2、OR-MO-1 和 main_00-02、act40side_mo01 等
      内部 ID。同名关卡请用 ID。格位投影读取MAA 安装目录下的 resource/Arknights-Tile-Pos。
