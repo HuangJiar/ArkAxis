@@ -49,6 +49,82 @@ def execute(io,plan,log):
     from effect import execute_effects
     return execute_effects(io,plan,log)
 
+def squad_button(im):
+    """Match the formation screen's vertical start button in the MAA 720p ROI."""
+    from paths import RESOURCE
+    import numpy as np
+    folder=RESOURCE/'template'/'Battle'/'StartButton'
+    roi=cv.resize(im,(1280,720),interpolation=cv.INTER_AREA)[350:690,1000:1220]
+    for kind in ('Exercise','Normal','Adverse','Raid','Trials','TrialsRaid'):
+        path=folder/f'BattleStart{kind}.png'
+        if not path.is_file():continue
+        tmpl=cv.imdecode(np.fromfile(str(path),np.uint8),cv.IMREAD_COLOR)
+        if tmpl is None:continue
+        h,w=tmpl.shape[:2]
+        if not (100<=w<=220 and 220<=h<=340):continue
+        _,score,_,(x,y)=cv.minMaxLoc(cv.matchTemplate(roi,tmpl,cv.TM_CCOEFF_NORMED))
+        if score<.87:continue
+        b,_,r,_=cv.mean(roi[y:y+h,x:x+w])
+        exercise=kind=='Exercise'
+        if (b-r if exercise else r-b)<35:continue
+        return exercise,((1000+x+w/2)/1280,(350+y+h/2)/720)
+
+
+def prepare_battle(io,plan,log):
+    reader=Reader(plan.get('cycle',30))
+    im=io.grab(True)
+    h=reader.read(im)
+    practice=plan.get('practice',True)
+    if h:
+        if not h.paused:raise RuntimeError('战斗正在运行，请先暂停')
+        if practice and not h.practice:raise RuntimeError('仅演习模式未识别到演习标志')
+        return
+    if plan.get('_resume'):
+        raise RuntimeError('从选中操作执行需要在关内暂停，不会点击开始行动')
+    button=squad_button(im)
+    if not button:
+        log.save('entry-unknown',im)
+        raise RuntimeError('请停在编队界面或已暂停的战斗画面，检查 MAA 的 Battle/StartButton 模板')
+    exercise,point=button
+    if practice and not exercise:
+        raise RuntimeError('仅演习模式拒绝点击正式战斗，请先进入演习编队')
+    io.begin_action()
+    try:
+        time.sleep(.15)
+        check=io.grab(True)
+        again=squad_button(check)
+        if not again or again[0]!=exercise or max(abs(a-b) for a,b in zip(again[1],point))>.004:
+            raise RuntimeError('编队开始按钮发生变化，未点击')
+        log.save('entry-squad',check)
+        log(('演习' if exercise else '正式战斗')+'编队，点击一次开始行动，等待 AFA 开局暂停')
+        stroke(io,point,ms=65)
+    finally:
+        io.end_action()
+    deadline=time.monotonic()+90
+    previous=None
+    running_since=None
+    while time.monotonic()<deadline:
+        time.sleep(.12)
+        im=io.grab(True)
+        h=reader.read(im)
+        if h and h.paused and (not exercise or h.practice):
+            sample=(h.dp,h.tick,h.practice)
+            if previous==sample:
+                log(f'已确认开局暂停 · {h}')
+                return
+            previous=sample
+        else:
+            previous=None
+        if h and not h.paused:
+            if running_since is None:running_since=time.monotonic()
+            if time.monotonic()-running_since>2:
+                log.save('entry-running',im)
+                raise RuntimeError('战斗仍在运行，请立即手动暂停并检查 AFA 开局暂停，未执行操作轴')
+        else:running_since=None
+    log.save('entry-timeout',im)
+    raise RuntimeError('90 秒内未确认开局暂停，请检查游戏和 AFA。未再次点击开始行动')
+
+
 def run(plan,armed_log=None):
     import pc
     import win32event, win32api
@@ -71,11 +147,8 @@ def run(plan,armed_log=None):
         mouse=plan.get('mouse','Seize')
         io=pc.Client(plan.get('capture','FramePool'),mouse,write=True)
         io.log=log
-        start=io.grab()
-        h=Reader(plan.get('cycle',30)).read(start)
-        if not h or not h.paused or (plan.get('practice',True) and not h.practice):
-            raise RuntimeError('请在游戏演习中暂停再启动')
-        log(f'{h}。请切回游戏，按 F8 开始执行，F10 急停。等待 180 秒。')
+        where='已暂停的战斗' if plan.get('_resume') else '编队界面或已暂停的战斗'
+        log(f'请切回游戏，停在{where}，按 F8 开始执行，F10 急停。等待 180 秒。')
         deadline=time.monotonic()+180
         released=False
         while time.monotonic()<deadline:
@@ -84,6 +157,7 @@ def run(plan,armed_log=None):
             elif released and pc.gui.GetForegroundWindow()==io.h:
                 io.center()
                 log(f'输入 {mouse} 屏幕 {io.screen} 窗口 {pc.gui.GetWindowRect(io.h)} 鼠标 {pc.gui.GetCursorPos()}')
+                prepare_battle(io,plan,log)
                 execute(io,plan,log)
                 return True
             time.sleep(.015)
