@@ -156,6 +156,20 @@ class Client:
                 raise RuntimeError('抬起鼠标失败，请检查游戏窗口')
             self.center()
 
+    def settle_button(self,point):
+        if not self.write or self.down or self.saved_cursor is None:
+            raise RuntimeError('未准备好点击编队按钮')
+        w,h=self.check(True)
+        pos=(round(w*point[0]),round(h*point[1]))
+        xy=gui.ClientToScreen(self.h,pos)
+        if gui.WindowFromPoint(xy)!=self.h:raise RuntimeError('开始行动按钮被遮挡')
+        win32api.SetCursorPos(xy)
+        time.sleep(.15)
+        self.check(True)
+        if gui.GetCursorPos()!=xy or gui.ClientToScreen(self.h,pos)!=xy or gui.WindowFromPoint(xy)!=self.h:
+            raise RuntimeError('点击前窗口或鼠标发生移动，未点击开始行动')
+        self.log(f'开始行动按钮已定位，客户区 {pos}，屏幕 {xy}')
+
     def afa_select(self,point,*,hold=.035):
         """AFA's W hotkey reads the current physical cursor position."""
         if not self.write:raise PermissionError('只读会话')

@@ -32,6 +32,7 @@ class EntryTests(unittest.TestCase):
         io.grab.side_effect=[start,start,np.zeros_like(start),paused,paused]
         prepare_battle(io,{},Log())
         self.assertEqual([c.args[0] for c in io.send.call_args_list],['down','up'])
+        io.settle_button.assert_called_once_with(io.send.call_args_list[0].args[1])
         self.assertEqual(io.grab.call_count,5)
         io.space.assert_not_called()
         io.end_action.assert_called_once()
@@ -84,3 +85,35 @@ class EntryTests(unittest.TestCase):
         with patch('runner.time.monotonic',side_effect=[0,0,91]):
             with self.assertRaisesRegex(RuntimeError,'未再次点击'):prepare_battle(io,{},Log())
         self.assertEqual(io.send.call_count,2)
+
+    @patch('runner.Reader.read')
+    def test_delayed_transition(self,read,_):
+        io=Mock()
+        io.grab.return_value=squad('Exercise')
+        paused=Hud(10,1,True,1.)
+        read.side_effect=[None,None,paused,paused]
+        log=Log()
+        with patch('runner.time.monotonic',side_effect=[0,0,1,4,5,6]):
+            prepare_battle(io,{},log)
+        self.assertTrue(any('仍在编队页' in line for line in log.lines))
+        self.assertEqual(io.send.call_count,2)
+        io.end_action.assert_called_once()
+
+    @patch('pc.win32api.SetCursorPos')
+    @patch('pc.gui')
+    def test_hover_before_click(self,gui,move,_):
+        import pc
+        c=pc.Client.__new__(pc.Client)
+        c.write=True
+        c.down=False
+        c.h=123
+        c.saved_cursor=(100,200)
+        c.check=Mock(return_value=(1920,1080))
+        c.log=Mock()
+        gui.ClientToScreen.return_value=(2231,1199)
+        gui.WindowFromPoint.return_value=c.h
+        gui.GetCursorPos.return_value=(2231,1199)
+        c.settle_button((.862,.701))
+        move.assert_called_once_with((2231,1199))
+        gui.GetCursorPos.return_value=(1,1)
+        with self.assertRaisesRegex(RuntimeError,'发生移动'):c.settle_button((.862,.701))

@@ -93,15 +93,32 @@ def prepare_battle(io,plan,log):
             raise RuntimeError('编队开始按钮发生变化，未点击')
         log.save('entry-squad',check)
         log(('演习' if exercise else '正式战斗')+'编队，点击一次开始行动，等待 AFA 开局暂停')
-        stroke(io,point,ms=65)
+        # Keep the pointer on the control until Unity processes the release.
+        # Active captures can park the cursor away from this same HUD area.
+        io.settle_button(point)
+        stroke(io,point,ms=110,rest=250)
     finally:
         io.end_action()
-    deadline=time.monotonic()+90
+    started=time.monotonic()
+    deadline=started+90
+    first_sample=True
+    pending=True
     previous=None
     running_since=None
     while time.monotonic()<deadline:
         time.sleep(.12)
         im=io.grab(True)
+        if first_sample:
+            log.save('entry-after',im)
+            first_sample=False
+        if pending:
+            if not squad_button(im):
+                log('开始按钮已消失，等待开局暂停')
+                pending=False
+            elif time.monotonic()-started>3:
+                log.save('entry-still-squad',im)
+                log('点击 3 秒后仍在编队页，继续等待，可手动点击开始行动。程序不会重复点击。')
+                pending=False
         h=reader.read(im)
         if h and h.paused:
             sample=(h.dp,h.tick)
