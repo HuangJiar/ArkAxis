@@ -79,6 +79,7 @@ class Action:
     step_before:bool=False
     step_after:bool=False
     cd:int|None=None
+    skip_deploy_check:bool=False
     @property
     def slow_lead(self):
         return self.lead or 24
@@ -231,6 +232,9 @@ def compile_plan(plan, require=True, *, allow_names=False):
             opts=unpack_action(item)
             kind=opts['op'];name=opts.get('name','')
             kind=kind_alias.get(kind,kind)
+            skip=opts.get('skip_deploy_check',False)
+            if type(skip) is not bool:raise ValueError('skip_deploy_check 必须是布尔值')
+            if skip and kind!='deploy':raise ValueError('仅部署操作可删除部署确认')
             if kind=='pulse':
                 if 'at' in opts or speed=='time':raise ValueError('过1帧无需时机，不能使用估时模式')
                 steps.append(Action('',kind,(),'N',None,None,0,0,[],None,slow_tile=slow_tile,slow_point=slow_point))
@@ -330,7 +334,7 @@ def compile_plan(plan, require=True, *, allow_names=False):
             if speed=='time' and (hold or single or after or step_after):
                 raise ValueError('保持子弹时间和逐帧过时间需要费用尺模式')
             steps.append(Action(name,kind,tuple(tile),face,frame,dp,tick,lead,path,cost,early,
-                                slow_tile,slow_point,hold,after,single,step_after,cd))
+                                slow_tile,slow_point,hold,after,single,step_after,cd,skip_deploy_check=skip))
             hold,single=after,step_after
         except (ValueError,KeyError,TypeError) as exc:
             raise ValueError(f'第 {idx} 步：{exc}') from exc

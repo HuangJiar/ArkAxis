@@ -467,10 +467,12 @@ class Seeker:
         pre=self.h
         frames=list(self.r.frames)
         self.log(f'#{i} {a.kind} {a.target} 目标 {a.when}，暂停确认 '+self.state())
+        skip=a.kind=='deploy' and a.skip_deploy_check
         if a.kind!='wait':
             self.stroke(self.io,*self.gestures(a)[-1][:3])
-            for _ in range(6):
-                time.sleep(.050)
+            # Still refresh the HUD for the next action after the hand settles.
+            for _ in range(1 if skip else 6):
+                time.sleep(.18 if skip else .050)
                 self.snapshot()
                 if not self.h.paused or self.h.tick!=pre.tick or (a.cd is not None and self.r.left!=a.cd):
                     raise RuntimeError('确认期间时间发生变化，无法核实生效帧')
@@ -481,6 +483,9 @@ class Seeker:
         if a.kind=='wait':
             ok=self.r.distance(a)==0
             evidence='空操作，保持暂停'
+        elif skip:
+            ok=True
+            evidence=f'已跳过部署确认，未核实部署结果（费用 {pre.dp} → {self.h.dp}）'
         elif a.kind=='deploy':
             ok=pre.dp>self.h.dp and (a.cost is None or pre.dp-self.h.dp==a.cost)
             evidence=f'扣费 {pre.dp-self.h.dp}'
@@ -495,7 +500,8 @@ class Seeker:
         record=dict(step=i,op=a.kind,name=a.name,tile=a.tile,target=a.when,confirmation=None if self.estimated or by_fee else frames,
                     estimated=frames[0] if self.estimated else None,ambiguous=len(frames)>1 or self.estimated,
                     observed_dp=[pre.dp,pre.tick],delta=delta,evidence=evidence,
-                    verified=bool(ok and not by_fee and a.kind!='skill' and pre.dp!=self.h.dp and len(frames)==1 and not self.estimated),accepted=bool(ok))
+                    verified=bool(ok and not skip and not by_fee and a.kind!='skill' and pre.dp!=self.h.dp and len(frames)==1 and not self.estimated),accepted=bool(ok))
+        if skip:record.update(skip_deploy_check=True,confirmation=None)
         if a.cd is not None:record.update(observed_cd=self.r.left,ambiguous=True)
         self.data.append(record)
         if hasattr(self.log,'path'):

@@ -233,7 +233,7 @@ class Studio:
                 self.tree.insert('','end',iid=str(i),values=(i+1,'立即','过1帧','T × 1','',''))
                 continue
             warning=self.warning(i)
-            self.tree.insert('','end',iid=str(i),tags=('uncertain',) if warning else (),values=(i+1,('△ ' if warning else '')+pretty(a['at']),OPS.get(a['op'],a['op'])+(' · 后逐帧' if a.get('step_after') else ' · 后减速' if a.get('slow_after') else ''),a['name'],','.join(map(str,tile)),FACES.get(a['face']) if a['op']=='deploy' else ''))
+            self.tree.insert('','end',iid=str(i),tags=('uncertain',) if warning else (),values=(i+1,('△ ' if warning else '')+pretty(a['at']),('部署·不确认' if a.get('skip_deploy_check') else OPS.get(a['op'],a['op']))+(' · 后逐帧' if a.get('step_after') else ' · 后减速' if a.get('slow_after') else ''),a['name'],','.join(map(str,tile)),FACES.get(a['face']) if a['op']=='deploy' else ''))
         self.index=max(0,min(self.index,len(self.plan['actions'])-1))
         if self.plan['actions']:
             self.tree.selection_set(str(self.index));self.tree.see(str(self.index))
@@ -292,6 +292,7 @@ class Studio:
         warning=self.warning(self.index)
         if warning:msg+='\n△ '+warning
         if s.kind=='deploy':
+            if s.skip_deploy_check:msg+='\n已删除部署确认 · 未扣费也会继续'
             dx,dy={'R':(1,0),'L':(-1,0),'U':(0,-1),'D':(0,1),'N':(0,0)}[s.face]
             c.create_line(a,b,a+r*2.5*dx,b+r*2.5*dy,arrow='last',width=3,fill='#ffd765')
             p=s.path[0]
@@ -606,26 +607,44 @@ class Studio:
     def remove(self):
         if self.plan['actions'] and messagebox.askyesno('删除动作','从当前草稿移除该操作？'):
             self.plan['actions'].pop(self.index);self.refresh()
-    def dialog(self,title,fields,apply,*,after=None):
+    def dialog(self,title,fields,apply,*,after=None,deploy_check=False):
         self.cancel_tile()
         w=tk.Toplevel(self.root);w.configure(bg=PAPER);w.title(title);w.transient(self.root);w.grab_set()
         w.geometry(f'+{self.root.winfo_rootx()+self.px(250)}+{self.root.winfo_rooty()+self.px(80)}')
         values=[]
+        action_var=None
         for i,field in enumerate(fields):
             k,v,*choices=field
             ttk.Label(w,text=k).grid(row=i,column=0,padx=self.px(14),pady=self.px(8),sticky='w')
             t=tk.StringVar(value=str(v));values.append(t)
             widget=ttk.Combobox(w,values=choices[0],state='normal' if len(choices)>1 and choices[1] else 'readonly',textvariable=t,width=22) if choices else ttk.Entry(w,textvariable=t,width=24)
             widget.grid(row=i,column=1,padx=self.px(15))
+            if k=='动作':action_var=t
+        row=len(fields)
+        if deploy_check:
+            skip=tk.BooleanVar(w,value=after.get('skip_deploy_check',False))
+            check=ttk.Checkbutton(w,text='删除部署确认',variable=skip)
+            check.grid(row=row,column=0,sticky='w',padx=self.px(14),pady=self.px(4))
+            row+=1
+            if action_var is not None:
+                def update_check(*_):
+                    if action_var.get()=='部署':check.grid()
+                    else:check.grid_remove()
+                action_var.trace_add('write',update_check)
+                update_check()
         if after is not None:
             mode=tk.StringVar(w,value='step' if after.get('step_after') else 'slow' if after.get('slow_after') else '')
-            ttk.Label(w,text='此操作后：').grid(row=len(fields),column=0,sticky='w',padx=self.px(14))
+            ttk.Label(w,text='此操作后：').grid(row=row,column=0,sticky='w',padx=self.px(14))
             for offset,(text,value) in enumerate([('保持子弹时间','slow'),('逐帧过时间','step')],1):
                 ttk.Checkbutton(w,text=text,variable=mode,onvalue=value,offvalue='').grid(
-                    row=len(fields)+offset,column=0,sticky='w',padx=self.px(14),pady=self.px(4))
+                    row=row+offset,column=0,sticky='w',padx=self.px(14),pady=self.px(4))
         def confirm(e=None):
             args=[t.get().strip() for t in values]
-            if after is not None:args.append(dict(slow_after=mode.get()=='slow',step_after=mode.get()=='step'))
+            if after is not None:
+                flags=dict(slow_after=mode.get()=='slow',step_after=mode.get()=='step')
+                if deploy_check and skip.get() and (action_var is None or action_var.get()=='部署'):
+                    flags['skip_deploy_check']=True
+                args.append(flags)
             try:apply(*args)
             except Exception as ex:messagebox.showerror('请检查',str(ex),parent=w);return
             w.destroy()
@@ -660,6 +679,7 @@ class Studio:
                 used={expand(item)['name'] for item in self.plan['actions']}|set(self.plan.get('cards',{}))
                 n=next(f'@卡片{i}' for i in range(1,len(used)+2) if f'@卡片{i}' not in used)
             b=copy.deepcopy(a)
+            b.pop('skip_deploy_check',None)
             b.update(at=parse(t),op=kind_alias[op],name=n,lead=int(lead),**hold)
             if x or y:b['tile']=[int(x),int(y)]
             elif op=='部署' and add:
@@ -694,7 +714,7 @@ class Studio:
             self.dialog(f'部署到 ({x}, {y})',[
                 ('时机  F120 或 16+6',pretty(a['at'])),('选择卡片或输入名称，可留空','',options,True),
                 ('朝向（箱子选无）','右',list(FACES.values())),('部署费用  可留空','')],
-                lambda t,n,face,cost,hold:apply(t,'部署',n,str(x),str(y),face,cost,'0',hold),after=a)
+                lambda t,n,face,cost,hold:apply(t,'部署',n,str(x),str(y),face,cost,'0',hold),after=a,deploy_check=True)
             return
         if target_tile is not None or (not add and not a['name'] and a['op']!='deploy'):
             self.dialog('按格位操作',[
@@ -706,7 +726,7 @@ class Studio:
         self.dialog('添加操作' if add else '编辑操作',[
             ('时机  F120 或 16+6 或 16+20%',pretty(a['at'])),('动作',OPS[a['op']],list(OPS.values())),
             ('选择卡片或输入名称，可留空',a['name'],options,True),('列 x  新部署留空可点地图' if add else '列 x  从左起 0',x),('行 y  从上起 0',y),('朝向（箱子选无）',FACES[a['face']],list(FACES.values())),
-            ('部署费用  可留空',a.get('cost','')),('选人提前量  0 自动，9～60',a.get('lead',self.plan.get('lead',0)))],apply,after=a)
+            ('部署费用  可留空',a.get('cost','')),('选人提前量  0 自动，9～60',a.get('lead',self.plan.get('lead',0)))],apply,after=a,deploy_check=True)
     def new(self):
         if self.discard():self.options(True)
     def options(self,new=False):
