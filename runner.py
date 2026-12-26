@@ -71,6 +71,11 @@ def squad_button(im):
         return exercise,((1000+x+w/2)/1280,(350+y+h/2)/720)
 
 
+def display_hint(im):
+    h,w=im.shape[:2]
+    return f'当前客户区 {w}×{h}，请将游戏 UI 缩放设为 100%，推荐 1920×1080，1280×720 为试验支持'
+
+
 def prepare_battle(io,plan,log):
     reader=Reader(plan.get('cycle',30))
     reader.ignore_bar=uses_cd(plan)
@@ -79,13 +84,16 @@ def prepare_battle(io,plan,log):
     if h:
         if not h.paused:raise RuntimeError('战斗正在运行，请先暂停')
         return plan
+    button=None if uses_cd(plan) or plan.get("_resume") else squad_button(im)
+    if not button and Reader.is_paused(im):
+        log.save('entry-unknown',im)
+        raise RuntimeError('检测到暂停图标，但无法读取费用区。'+display_hint(im))
     if uses_cd(plan):raise RuntimeError('再部署计时须从已显示冷却倒计时的关内暂停画面开始')
     if plan.get('_resume'):
         raise RuntimeError('从选中操作执行需要在关内暂停，不会点击开始行动')
-    button=squad_button(im)
     if not button:
         log.save('entry-unknown',im)
-        raise RuntimeError('请停在编队界面或已暂停的战斗画面，检查 MAA 的 Battle/StartButton 模板')
+        raise RuntimeError('请停在编队界面或已暂停的战斗画面，编队页请检查 MAA 的 Battle/StartButton 模板。'+display_hint(im))
     exercise,point=button
     io.begin_action()
     try:
@@ -138,7 +146,7 @@ def prepare_battle(io,plan,log):
                 raise RuntimeError('战斗仍在运行，请立即手动暂停并检查 AFA 开局暂停，未执行操作轴')
         else:running_since=None
     log.save('entry-timeout',im)
-    raise RuntimeError('90 秒内未确认开局暂停，请检查游戏和 AFA。未再次点击开始行动')
+    raise RuntimeError('90 秒内未确认开局暂停，请检查游戏和 AFA。未再次点击开始行动。'+display_hint(im))
 
 
 def watch_stop(done,pressed):
@@ -216,7 +224,7 @@ def run(plan,armed_log=None):
             if not pc.key(0x77):released=True
             elif released and pc.gui.GetForegroundWindow()==io.h:
                 io.center()
-                log(f'输入 {mouse} 屏幕 {io.screen} 窗口 {pc.gui.GetWindowRect(io.h)} 鼠标 {pc.gui.GetCursorPos()}')
+                log(f'输入 {mouse} 屏幕 {io.screen} 客户区 {io.check(True)} 窗口 {pc.gui.GetWindowRect(io.h)} 鼠标 {pc.gui.GetCursorPos()}')
                 effective=prepare_battle(io,plan,log)
                 execute(io,effective,log)
                 io.check(True)

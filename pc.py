@@ -33,6 +33,20 @@ def key(code):
 class EmergencyStop(InterruptedError):
     pass
 
+def center_target(screen,outer,origin,size):
+    # Keep the usual outer-frame center unless the title bar would push
+    # game pixels off screen on a small monitor.
+    target=[]
+    for i in (0,1):
+        lo,hi=screen[i],screen[i+2]
+        pos=(lo+hi)//2-(outer[i+2]-outer[i])//2
+        offset=origin[i]-outer[i]
+        if size[i]<=hi-lo:
+            pos=max(lo-offset,min(pos,hi-size[i]-offset))
+        target.append(pos)
+    return tuple(target)
+
+
 class Client:
     stopping=False
     settle_until=0
@@ -80,12 +94,10 @@ class Client:
         if self.screen is None:
             monitor=win32api.MonitorFromWindow(self.h,2)
             self.screen=win32api.GetMonitorInfo(monitor)['Monitor']
-        l,t,r,b=self.screen
-        mid=((l+r)//2,(t+b)//2)
         for _ in range(4):
-            self.check(True)
+            size=self.check(True)
             x,y,u,v=gui.GetWindowRect(self.h)
-            target=(mid[0]-(u-x)//2,mid[1]-(v-y)//2)
+            target=center_target(self.screen,(x,y,u,v),gui.ClientToScreen(self.h,(0,0)),size)
             # A maximized window is managed by Windows. Keep its size and state.
             if gui.GetWindowPlacement(self.h)[1]==3 or (x,y)==target:break
             gui.SetWindowPos(self.h,0,*target,0,0,0x0001|0x0004|0x0010)

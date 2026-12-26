@@ -32,6 +32,14 @@ def selected(im):
     a=im[int(.455*h):int(.505*h),:int(w*.29)]
     blue=(a[:,:,0]>90)&(a[:,:,0].astype('int16')-a[:,:,2]>52)
     if (blue[:,:int(w*.22)].mean(axis=1)>.69).any():return True
+    if (w,h)==(1280,720):
+        # Downsampling softens the HP divider. Require a thin band with
+        # several adjacent blue rows and a strong core, not a blue backdrop.
+        band=a[:,:int(w*.22)]
+        soft=(band[:,:,0]>75)&(band[:,:,0].astype('int16')-band[:,:,2]>40)
+        rows=soft.mean(axis=1)>.78
+        if 3<=rows.sum()<=9 and (rows[:-2]&rows[1:-1]&rows[2:]).any():
+            if blue[:,:band.shape[1]][rows].mean(axis=1).max()>.52:return True
     # The red cancel button can split the HP divider on left-side drops.
     # Require independent dial evidence before accepting a shorter divider.
     return bool((blue.mean(axis=1)>.48).any() and _dim_controls(im) and _dial_edges(im))

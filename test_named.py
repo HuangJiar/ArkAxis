@@ -64,11 +64,13 @@ class NamedDeployments(unittest.TestCase):
         s.bind(a)
         self.assertAlmostEqual(a.path[0][0],7.5/14,places=2)
         names='骋风 深海色 桃金娘 红豆 清道夫 讯使 豆苗 杜宾 断罪者 缠丸 芳汀 艾丝黛尔 冬时 箱子'.split()
-        for i,name in enumerate(names):
-            point,score=portraits.resolve(s.im,name)
-            self.assertAlmostEqual(point[0],(i+.5)/14,places=2)
-            self.assertGreater(score,.86)
-        with self.assertRaises(RuntimeError):portraits.resolve(s.im,'机械水獭')
+        for im in (s.im,cv.resize(s.im,(1280,720),interpolation=cv.INTER_AREA)):
+            for i,name in enumerate(names):
+                with self.subTest(size=im.shape,name=name):
+                    point,score=portraits.resolve(im,name)
+                    self.assertAlmostEqual(point[0],(i+.5)/14,places=2)
+                    self.assertGreater(score,.86)
+            with self.assertRaises(RuntimeError):portraits.resolve(im,'机械水獭')
 
     @unittest.skipUnless(portraits.INDEX.exists(),'需要本地提取头像')
     def test_token_skins(self):
