@@ -1,4 +1,5 @@
 """Seek the fee ruler, freeze the game, then commit. No blind timed retries."""
+from contextlib import nullcontext
 import time
 import json
 from pathlib import Path
@@ -6,6 +7,7 @@ import numpy as np
 import cv2 as cv
 from cards import locate,ready
 from hud import Reader
+from costbar import CostBar,StateMismatch
 from ruler import Ruler,label,Estimate
 from cooldown import Cooldown
 from plan import compile_live,uses_cd,first_step, integer,DEPLOY_LEAD
@@ -51,7 +53,9 @@ def pointing(im,*,after_drag=False):
     return after_drag and _dim_controls(im,85) and _dial_edges(im)
 
 class Seeker:
-    def __init__(self,io,plan,log):
+    meter=None
+
+    def __init__(self,io,plan,log,meter=None):
         from runner import stroke,gestures
         self.io=io
         self.log=log
@@ -59,7 +63,8 @@ class Seeker:
         self.stroke=stroke
         self.gestures=gestures
         self.reader=Reader(plan.get('cycle',30))
-        self.reader.ignore_bar=uses_cd(plan)
+        self.meter=meter
+        self.reader.ignore_bar=uses_cd(plan) or self.meter is not None
         self.r=None
         self.resume_at=None
         self.data=[]
@@ -79,11 +84,12 @@ class Seeker:
         log('同步 '+self.state())
     def state(self):
         if isinstance(self.r,Cooldown):return f'再部署 CD{self.r.left/10:.1f} · {self.h.dp} 费'
+        source='外部费用尺' if self.meter else '费用尺'
         if getattr(self.r,'fee_only',False) is True:
-            return f'费用尺 {self.h.dp}+{self.h.tick}'+(' 可能同显' if len(self.r.frames)>1 else '')
-        return ('估算 · 无法辨帧 ' if self.estimated else '')+label(self.r.frames)+(' 同显' if len(self.r.frames)>1 else '')+f' · {self.h.dp}+{self.h.tick}'
+            return f'{source} {self.h.dp}+{self.h.tick}'+(' 可能同显' if len(self.r.frames)>1 else '')
+        return ('估算 · 无法辨帧 ' if self.estimated else '外部费用尺 ' if self.meter else '')+label(self.r.frames)+(' 同显' if len(self.r.frames)>1 else '')+f' · {self.h.dp}+{self.h.tick}'
     def snapshot(self,*,dial=False):
-        for _ in range(3):
+        for attempt in range(3):
             im=self.io.grab(True)
             self.im=im  # Keep the actual failed frame for the stop screenshot.
             if dial:
@@ -95,6 +101,11 @@ class Seeker:
                 return
             h=self.reader.read(im)
             if h:
+                if self.meter:
+                    try:h=self.meter.read(h,im.shape)
+                    except StateMismatch:
+                        if attempt==2:raise
+                        continue
                 if self.r:
                     # The first grab after resuming or pulsing can also miss a full cycle.
                     since=getattr(self,'resume_at',None) if self.h.paused else self.last_read
@@ -195,8 +206,9 @@ class Seeker:
                 if not selected(self.im) or pointing(self.im):
                     raise RuntimeError('逐帧点动后选人面板异常，保持暂停')
                 pulses=pulses+1 if self.h.tick==prior else 0
-                # Early cycles can go straight from tick 28 to 0.
-                if self.r.fee_only:
+                # External progress includes the true cycle length. For a
+                # 0 -> 2 correction, the two possible starting frames overlap.
+                if self.r.fee_only and not self.meter:
                     jumped=(self.h.tick-prior)%self.r.cycle>1 and (prior,self.h.tick)!=(28,0)
                 else:
                     jumped=self.r.frames[0]-before[-1]>1
@@ -516,6 +528,9 @@ class Seeker:
                     estimated=frames[0] if self.estimated else None,ambiguous=len(frames)>1 or self.estimated,
                     observed_dp=[pre.dp,pre.tick],delta=delta,evidence=evidence,
                     verified=bool(ok and not skip and not by_fee and a.kind!='skill' and pre.dp!=self.h.dp and len(frames)==1 and not self.estimated),accepted=bool(ok))
+        if self.meter:
+            record.update(external_ruler=True,ruler_frame_id=pre.external.frame_id,
+                          ruler_period=pre.external.period)
         if skip:record.update(skip_deploy_check=True,confirmation=None)
         if a.cd is not None:record.update(observed_cd=self.r.left,ambiguous=True)
         self.data.append(record)
@@ -526,7 +541,12 @@ class Seeker:
 
 def execute_effects(io,plan,log):
     steps=compile_live(plan)
-    s=Seeker(io,plan,log)
+    source=CostBar() if plan.get('external_ruler') and not uses_cd(plan) else nullcontext()
+    with source as meter:
+        _execute_steps(io,plan,log,steps,meter)
+
+def _execute_steps(io,plan,log,steps,meter):
+    s=Seeker(io,plan,log,meter)
     resume=plan.get('_resume')
     if resume:
         first=next(a for a in steps if a.kind!='slow_point')

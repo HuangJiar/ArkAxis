@@ -199,7 +199,7 @@ def compile_live(plan):
 
 
 def compile_plan(plan, require=True, *, allow_names=False):
-    for key in ('allow_ambiguous','check_ready','pause_end'):
+    for key in ('allow_ambiguous','check_ready','pause_end','external_ruler'):
         if key in plan and type(plan[key]) is not bool:
             raise ValueError(f'{key} 必须是 JSON 布尔值 true 或 false')
     integer(plan.get('late',0),0,10)
@@ -210,6 +210,8 @@ def compile_plan(plan, require=True, *, allow_names=False):
     cycle=integer(plan.get('cycle',30),2,180)
     speed=plan.get('clock','bar')
     if speed not in ('bar','time'):raise ValueError('clock 需为 bar 或 time')
+    if plan.get('external_ruler') and (speed!='bar' or cycle!=30):
+        raise ValueError('接入费用尺需要选择费用尺计时，周期使用普通 30 帧')
     integer(plan.get('start_frame',0))
     if 'stage_initial_dp' in plan:integer(plan['stage_initial_dp'],0,99)
     active=dict(plan.get('on_field',{}))
@@ -266,7 +268,7 @@ def compile_plan(plan, require=True, *, allow_names=False):
                     v=when['pct']
                     if not 0<=v<100:raise ValueError('百分比范围 0～99.99')
                     tick=round(v*(cycle-1)/100)
-                else:tick=integer(when.get('tick',0),0,cycle-1)
+                else:tick=integer(when.get('tick',0),0,cycle if plan.get('external_ruler') else cycle-1)
                 frame=None
             else:
                 dp=None;tick=0;frame=integer(when)

@@ -4,6 +4,7 @@ import cv2 as cv
 from pathlib import Path
 from plan import compile_live,uses_cd, first_step, ROOT, integer, deployment_mode
 from hud import Reader,battle_pause_state
+import costbar
 import threading
 
 
@@ -78,7 +79,13 @@ def display_hint(im):
 
 def prepare_battle(io,plan,log):
     reader=Reader(plan.get('cycle',30))
-    reader.ignore_bar=uses_cd(plan)
+    external=plan.get('external_ruler') and not uses_cd(plan)
+    if external:
+        # Check the API before clicking Start. The stream for play opens
+        # after the loading screen, with no old lobby snapshots queued.
+        with costbar.CostBar() as meter:
+            log(f"接入外部费用尺 {meter.initial.get('appVersion','')} · 当前费用 + currentFrame（从 0 开始）")
+    reader.ignore_bar=uses_cd(plan) or bool(external)
     im=io.grab(True)
     h=reader.read(im)
     if h:
@@ -134,7 +141,7 @@ def prepare_battle(io,plan,log):
         if h and h.paused:
             sample=(h.dp,h.tick)
             if previous==sample:
-                log(f'已确认开局暂停 · {h}')
+                log('已确认开局暂停 · '+(f'{h.dp} 费，等待外部费用尺同步' if external else str(h)))
                 return plan
             previous=sample
         else:
@@ -157,7 +164,7 @@ def watch_stop(done,pressed):
             return
 
 
-def pause_on_stop(io,log):
+def pause_on_stop(io,log,reason='F10 急停'):
     # Called only after unwinding execution. Ignore held F10 for cleanup,
     # but keep the normal focus, window identity and size checks.
     io.stopping=True
@@ -170,23 +177,23 @@ def pause_on_stop(io,log):
         for _ in range(6):
             state=battle_pause_state(io.grab(True))
             if state is True:
-                log('停止：F10 急停，游戏已暂停，未发送空格')
+                log(f'停止：{reason}，游戏已暂停，未发送空格')
                 return
             running=running+1 if state is False else 0
             if running==2:break
             time.sleep(.035)
         else:
-            log('停止：F10 急停，未识别战斗暂停按钮，请手动核对')
+            log(f'停止：{reason}，未识别战斗暂停按钮，请手动核对')
             return
         io.press(32,.035)
         for _ in range(8):
             time.sleep(.065)
             if battle_pause_state(io.grab(True)) is True:
-                log('停止：F10 急停，已自动暂停并确认')
+                log(f'停止：{reason}，已自动暂停并确认')
                 return
-        log('停止：F10 急停，已发送一次空格但未确认暂停，请手动检查')
+        log(f'停止：{reason}，已发送一次空格但未确认暂停，请手动检查')
     except Exception as exc:
-        log(f'停止：F10 急停，无法确认暂停，请手动检查。{exc}')
+        log(f'停止：{reason}，无法确认暂停，请手动检查。{exc}')
 
 
 def run(plan,armed_log=None):
@@ -226,7 +233,11 @@ def run(plan,armed_log=None):
                 io.center()
                 log(f'输入 {mouse} 屏幕 {io.screen} 客户区 {io.check(True)} 窗口 {pc.gui.GetWindowRect(io.h)} 鼠标 {pc.gui.GetCursorPos()}')
                 effective=prepare_battle(io,plan,log)
-                execute(io,effective,log)
+                try:
+                    execute(io,effective,log)
+                except costbar.CostBarError as exc:
+                    pause_on_stop(io,log,str(exc))
+                    return False
                 io.check(True)
                 return True
             time.sleep(.015)

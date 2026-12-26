@@ -1,6 +1,7 @@
 """Measure DP by outline features and track the phase separately from spending."""
 import math
 from dataclasses import dataclass
+from costbar import Sample
 from pathlib import Path
 import numpy as np
 import cv2 as cv
@@ -35,8 +36,10 @@ class Hud:
     tick:int
     paused:bool
     confidence:float
+    external:Sample|None=None
     def __str__(self):
-        return f'{self.dp} 费 + {self.tick} 格 · {"暂停" if self.paused else "运行"}'
+        unit='循环帧' if self.external else '格'
+        return f'{self.dp} 费 + {self.tick} {unit} · {"暂停" if self.paused else "运行"}'
 
 class Reader:
     def __init__(self, cycle=30):

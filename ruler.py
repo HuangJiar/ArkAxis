@@ -1,6 +1,7 @@
 """PC fee ruler. Internally count natural ticks, never cumulative spendable DP."""
 from functools import lru_cache
 from paths import GAME
+from costbar import CostBarError
 import json
 import struct
 import time
@@ -49,9 +50,17 @@ def economy(stage):
     options=json.loads(file.read_text(encoding='utf8'))['options']
     return options['initialCost'],round(30*options['costIncreaseTime']),options['maxCost']
 
-def phase_candidates(earned,mark,period):
+def phase(f,period,external):
+    # Logical-frame axes still use the battle clock. Predict which reading
+    # matches an absolute F, without treating the app's own uptime as F.
+    earned,mark=display(f,period)
+    if external and mark and f>mark and display(f-mark-1,period)==(earned,0):
+        mark+=1  # two empty frames at the beginning of this cycle
+    return earned,mark
+
+def phase_candidates(earned,mark,period,external=False):
     start=earned*period
-    return tuple(i for i in range(max(start-1,0),start+period+3) if display(i,period)==(earned,mark))
+    return tuple(i for i in range(max(start-1,0),start+period+3) if phase(i,period,external)==(earned,mark))
 
 def hint(plan,step):
     cycle=plan.get('cycle',30)
@@ -60,6 +69,10 @@ def hint(plan,step):
     if step.cd is not None:return '再部署倒计时，约 3 帧同显'
     if step.dp is not None:
         if step.tick==0:return '空条可能两帧同显'
+        if plan.get('external_ruler'):
+            if step.tick==1:return '早期费用尺可能从 0 跳至 2'
+            if step.tick==cycle:return '仅限 31 帧周期'
+            return ''
         if step.tick==cycle-1:return '早期可能无满条'
         return ''
     if plan.get('sync','opening')=='relative':
@@ -95,6 +108,8 @@ class Ruler:
         if hud.dp>=self.cap:raise ValueError('封顶不能辨帧')
         sync=plan.get('sync','opening')
         self.offset=0
+        self.external=plan.get('external_ruler',False)
+        if self.external and hud.external is None:raise ValueError('等待外部费用尺读数')
         self.fee_only=fee_only(plan)
         if self.fee_only:
             # Relative HUD progress is used only for liveness and pause checks.
@@ -106,12 +121,12 @@ class Ruler:
         base=stage_base(plan)
         if sync=='anchor':
             f=plan['start_frame']
-            if display(f)[1]!=hud.tick:raise ValueError('标定帧与画面条内位置不符')
+            if phase(f,self.cycle,self.external)[1]!=hud.tick:raise ValueError('标定帧与画面条内位置不符')
             choices=matches(f)
         else:
             earned=plan['natural_at_start'] if 'natural_at_start' in plan else hud.dp-base
             if type(earned)!=int or earned<0:raise ValueError('费用与开局不符，中途接入请选已知帧标定')
-            choices=phase_candidates(earned,hud.tick,self.cycle)
+            choices=phase_candidates(earned,hud.tick,self.cycle,self.external)
             if not choices:raise ValueError('没有对应帧，核对起点自然回费数和费用尺')
             if sync=='relative':
                 if len(choices)>1:raise ValueError('相对起点有两帧同显，请在非空条位置同步')
@@ -123,14 +138,17 @@ class Ruler:
     @property
     def frames(self):
         if self.fee_only:
-            if not self.full_seen and self.h.tick==0:return (self.progress,self.progress+1)
+            ambiguous=self.h.external.ambiguous if self.external else not self.full_seen and self.h.tick==0
+            if ambiguous:return (self.progress,self.progress+1)
             return (self.progress,)
         return tuple(f+self.offset for f in self.absolute)
 
     def observe(self,h):
         if h.dp>=self.cap:raise RuntimeError('费用封顶，无法辨帧')
+        if self.external:
+            advance=h.external.advance(self.h.external)
         if self.fee_only:
-            advance=(h.tick-self.h.tick)%self.cycle
+            if not self.external:advance=(h.tick-self.h.tick)%self.cycle
             if advance>16:raise RuntimeError(f'费用尺不连续 {self.h.tick} → {h.tick}，停止执行')
             self.progress+=advance
             self.full_seen |= h.tick==self.cycle-1
@@ -138,7 +156,7 @@ class Ruler:
             return
         # One capture gap must be much shorter than a full period. The same
         # empty bar can persist across two logical frames, even when paused.
-        opts=[f for f in range(self.absolute[0],self.absolute[-1]+17) if display(f)[1]==h.tick]
+        opts=[f for f in range(self.absolute[0],self.absolute[-1]+17) if phase(f,self.cycle,self.external)[1]==h.tick]
         if not opts:raise RuntimeError(f'费用尺不连续 {self.h.tick} → {h.tick}，停止推算')
         self.absolute=tuple(opts)
         self.h=h
@@ -147,6 +165,16 @@ class Ruler:
         if a.dp is None:
             if a.frame in self.frames:return 0
             return a.frame-self.frames[-1]
+        if self.external:
+            # Match the reported zero-based currentFrame verbatim. Spending
+            # changes the displayed DP without resetting the current cycle.
+            period=self.h.external.period
+            diff=a.dp-self.h.dp
+            if diff<0:return (a.tick-self.h.tick)%period or period
+            if diff>0:return period-self.h.tick+(diff-1)*self.cycle+a.tick
+            if a.tick>=period:
+                raise CostBarError(f'{a.when} 不在费用尺当前 {period} 帧周期内')
+            return a.tick-self.h.tick
         if self.h.dp>a.dp:
             # A passive drain may occur at any phase. Approach the next
             # matching tick and recheck DP; a matching tick alone is never zero.

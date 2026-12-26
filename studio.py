@@ -15,6 +15,7 @@ if __name__=='__main__' and not (paths.RESOURCE/'Arknights-Tile-Pos').is_dir():
     importlib.reload(paths)
 from plan import ROOT, level, project, compile_plan, kind_alias, face_alias, DEPLOY_LEAD
 from hud import Reader
+from costbar import CostBar,CostBarError
 from cards import encode, locate
 import bridge
 import portraits
@@ -122,6 +123,7 @@ class Studio:
         self.history=history()
         self.path,self.plan,rank,notice=startup(path,self.history)
         self.dirty=False;self.image=None;self.source='未读取画面'
+        self.ruler_snapshot=None
         self.steps=[];self.index=0;self.grid=tk.BooleanVar(value=True)
         self.auto=tk.BooleanVar(value=True)
         top=tk.Frame(root,bg=INK);top.pack(fill='x')
@@ -208,7 +210,8 @@ class Studio:
     def refresh(self,dirty=True):
         self.pending_tile=None
         self.dirty|=dirty
-        self.title.config(text=f'{self.plan["stage"]}    /    {self.path.name}'+('  *' if self.dirty else ''))
+        meter='  ·  外部费用尺' if self.plan.get('external_ruler') and not uses_cd(self.plan) else ''
+        self.title.config(text=f'{self.plan["stage"]}    /    {self.path.name}'+meter+('  *' if self.dirty else ''))
         self.tree.delete(*self.tree.get_children())
         self.steps=[]
         if self.plan['actions']:
@@ -543,13 +546,26 @@ class Studio:
     def setimage(self,path,label):
         im=cv.imdecode(np.fromfile(str(path),np.uint8),cv.IMREAD_COLOR)
         if im is None or abs(im.shape[1]/im.shape[0]-16/9)>.005:raise ValueError('请选择无边框 16:9 截图')
+        self.ruler_snapshot=None
         self.image=im;self.source=label;self.describe()
-    def describe(self):
+    def describe(self,*,live=False):
         if self.image is None:
             ref=self.plan.get('cd_reference')
             self.desc.config(text='请先读取游戏或打开一张暂停截图'+(' · 再部署参照 '+ref['name'] if ref else ''))
             return
-        h=Reader(self.plan.get('cycle',30)).read(self.image)
+        reader=Reader(self.plan.get('cycle',30))
+        reader.ignore_bar=bool(self.plan.get('external_ruler') and not uses_cd(self.plan))
+        h=reader.read(self.image)
+        if reader.ignore_bar and h:
+            if live:
+                try:
+                    with CostBar() as meter:self.ruler_snapshot=meter.read(h,self.image.shape)
+                except CostBarError as exc:self.ruler_snapshot=str(exc)
+            sample=self.ruler_snapshot
+            if not sample or isinstance(sample,str):
+                note=sample or '截图无循环帧，请重新读取游戏'
+                return self.desc.config(text=f'{self.source} · {h.dp} 费 · {note}')
+            h=sample
         text=self.source+'   ·   '+(str(h) if h else '未识别费用条')
         seen=timers(self.image)
         ref=self.plan.get('cd_reference')
@@ -571,7 +587,8 @@ class Studio:
     def capture(self):
         client=pc.Client(self.plan.get('capture','FramePool'))
         self.image=client.grab();self.source='游戏快照 '+datetime.datetime.now().strftime('%H:%M:%S')
-        self.describe();self.draw()
+        self.ruler_snapshot=None
+        self.describe(live=True);self.draw()
     @safe
     def picture(self,parent=None):
         f=filedialog.askopenfilename(parent=parent or self.root,filetypes=[('截图','*.png *.jpg *.jpeg *.bmp')])
@@ -615,6 +632,11 @@ class Studio:
         action_var=None
         for i,field in enumerate(fields):
             k,v,*choices=field
+            if isinstance(v,bool):
+                t=tk.BooleanVar(w,value=v);values.append(t)
+                ttk.Checkbutton(w,text=k,variable=t).grid(row=i,column=0,columnspan=2,
+                    sticky='w',padx=self.px(14),pady=self.px(4))
+                continue
             ttk.Label(w,text=k).grid(row=i,column=0,padx=self.px(14),pady=self.px(8),sticky='w')
             t=tk.StringVar(value=str(v));values.append(t)
             widget=ttk.Combobox(w,values=choices[0],state='normal' if len(choices)>1 and choices[1] else 'readonly',textvariable=t,width=22) if choices else ttk.Entry(w,textvariable=t,width=24)
@@ -639,7 +661,7 @@ class Studio:
                 ttk.Checkbutton(w,text=text,variable=mode,onvalue=value,offvalue='').grid(
                     row=row+offset,column=0,sticky='w',padx=self.px(14),pady=self.px(4))
         def confirm(e=None):
-            args=[t.get().strip() for t in values]
+            args=[t.get() if isinstance(t,tk.BooleanVar) else t.get().strip() for t in values]
             if after is not None:
                 flags=dict(slow_after=mode.get()=='slow',step_after=mode.get()=='step')
                 if deploy_check and skip.get() and (action_var is None or action_var.get()=='部署'):
@@ -732,9 +754,11 @@ class Studio:
     def options(self,new=False):
         p={} if new else self.plan
         modes={'opening':'开局费用推算','anchor':'已知绝对帧','relative':'相对暂停点'}
-        def apply(stage,mode,sync,start,base,natural,initial,early,late,pause,allow,team):
+        def apply(stage,mode,external,sync,start,base,natural,initial,early,late,pause,allow,team):
             level(stage)
+            if external and mode=='估时':raise ValueError('接入费用尺时请将计时切换为「费用尺」')
             data=dict(stage=stage,clock='bar' if mode=='费用尺' else 'time',cycle=30,start_frame=int(start),sync=next(k for k,v in modes.items() if v==sync),late=int(late),pause_end=pause=='是',allow_ambiguous=allow=='是',team=team)
+            data['external_ruler']=external
             if not 0<=data['late']<=10:raise ValueError('容差 0～10')
             data['deploy_lead']=int(early)
             if not 1<=data['deploy_lead']<=10:raise ValueError('部署提前量 1～10 帧')
@@ -750,6 +774,7 @@ class Studio:
         yn=['是','否']
         self.dialog('新建操作轴' if new else '轴设置',[
           ('关卡编号或 stageId',p.get('stage','0-2')),('计时','估时' if p.get('clock')=='time' else '费用尺',['费用尺','估时']),
+          ('接入费用尺（按外部循环帧，0 起算）',p.get('external_ruler') is True),
           ('同步方式',modes[p.get('sync','opening')],list(modes.values())),('标定帧 / 相对起点',p.get('start_frame',0)),
           ('关卡初始费用（纯费用轴免填）',p.get('stage_initial_dp','')),
           ('已自然回复费用数  可留空',p.get('natural_at_start','')),('检查起点费用  可留空',p.get('initial_dp','')),
@@ -835,7 +860,10 @@ class Studio:
             if not from_selected:summary=deployment_mode(plan)
             ref=plan.get('cd_reference')
             summary+='\n请在关内暂停。再部署参照为 '+(ref['name'] if ref else '最右侧红色冷却卡')
-        elif plan.get('clock')!='time':stage_base(plan)
+        elif plan.get('clock')!='time':
+            stage_base(plan)
+            if plan.get('external_ruler'):
+                summary+='\n请启动 ArknightsCostBarRuler，选择正常回费，循环帧从 0 起算。'
         if not cd and plan.get('clock')!='time' and economy(plan['stage'])[1]!=30:raise ValueError('该关不支持普通费用尺。可在轴设置明确选择估时，帧数无法验证。')
         if plan.get('clock')!='time' and plan.get('sync')!='relative' and not plan.get('allow_ambiguous',False):
             for i,a in enumerate(steps,1):
@@ -850,7 +878,7 @@ class Studio:
         if not messagebox.askokcancel('核对执行计划',f'{plan["stage"]}   {len(steps)} 步'+
           '\n'+summary+
           '\n请启动 AFA，W 绑定暂停选中，T 和 R 分别绑定 165 ms、30 ms 过帧。请勿移动鼠标。'+
-          ('\n再部署计时试用，0.1 秒约 3 帧。' if cd else '\n估时模式，不能验证生效帧。' if plan.get('clock')=='time' else '\n纯费用轴，按当前费用和条内刻度确认。' if fee_only(plan) else '\n目标为暂停确认帧。开局推算要求还没有额外回费或扣费。')+
+          ('\n再部署计时试用，0.1 秒约 3 帧。' if cd else '\n估时模式，不能验证生效帧。' if plan.get('clock')=='time' else '\n按游戏费用和费用尺循环帧确认，连接中断会停止。' if plan.get('external_ruler') else '\n纯费用轴，按当前费用和条内刻度确认。' if fee_only(plan) else '\n目标为暂停确认帧。开局推算要求还没有额外回费或扣费。')+
           '\n请核对关卡和编队，保持 1 倍速。\n请先停止其他自动操作。不会替你选择关卡。\n\n确认管理员提示后切回游戏，按 F8 才会恢复执行。\nF10 急停，检测到战斗运行中会自动暂停。'):return
         runpath=LOCAL/datetime.datetime.now().strftime('plan-%Y%m%d-%H%M%S-%f.json')
         runpath.write_text(json.dumps(plan,ensure_ascii=False,indent=2),encoding='utf8')

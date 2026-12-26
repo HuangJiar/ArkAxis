@@ -9,7 +9,7 @@ if errorlevel 1 (
   exit /b 1
 )
 :check
-".venv\Scripts\python.exe" -X utf8 -c "import tkinter,cv2,numpy,PIL.ImageTk,pc" 2>nul
+".venv\Scripts\python.exe" -X utf8 -c "import tkinter,cv2,numpy,PIL.ImageTk,pc,wsproto" 2>nul
 if not errorlevel 1 goto start
 ".venv\Scripts\python.exe" -m pip install --only-binary=:all: -r requirements.txt
 if errorlevel 1 (
