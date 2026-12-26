@@ -126,20 +126,31 @@ class Client:
                 raise RuntimeError(f'AFA 暂停点 {(x,y)} 在屏幕外或被遮挡，窗口 {gui.GetWindowRect(self.h)}')
         return pts
 
+    def _clear_pointer(self,w,h,bounds,reason,target):
+        # Only move between gestures within an action. end_action restores it.
+        if not self.write or self.saved_cursor is None or self.down:return False
+        x,y=gui.ScreenToClient(self.h,gui.GetCursorPos())
+        left,top,right,bottom=bounds
+        if not (left*w<=x<right*w and top*h<=y<bottom*h):return False
+        pos=gui.ClientToScreen(self.h,target)
+        if gui.WindowFromPoint(pos)!=self.h:
+            raise InterruptedError(f'游戏被遮挡，无法移开{reason}附近的鼠标')
+        win32api.SetCursorPos(pos)
+        self.log(f'截图前移开{reason}附近的鼠标，客户区落点 {(x,y)}')
+        time.sleep(.035)
+        self.check(True)
+        return True
+
+    def clear_ready_pointer(self,button):
+        w,h=self.check(True)
+        x,y=button
+        # The cursor sprite extends below and to the right of its hotspot.
+        bounds=(x-.12,y-.05,x+.07,y+.17)
+        return self._clear_pointer(w,h,bounds,'READY',(w//4 if x>=.5 else 3*w//4,h//2))
+
     def grab(self, active=False):
         w,h = self.check(active)
-        # The in-game pointer extends down and right of the drag endpoint.
-        # Only move between gestures within an action; end_action restores it.
-        if active and self.write and self.saved_cursor is not None and not self.down:
-            x,y=gui.ScreenToClient(self.h,gui.GetCursorPos())
-            if .84*w<=x<w and .56*h<=y<.80*h:
-                pos=gui.ClientToScreen(self.h,(w//2,h//2))
-                if gui.WindowFromPoint(pos)!=self.h:
-                    raise InterruptedError('游戏中心被遮挡，无法移开费用条附近的鼠标')
-                win32api.SetCursorPos(pos)
-                self.log(f'截图前移开费用条附近的鼠标，客户区落点 {(x,y)}')
-                time.sleep(.035)
-                self.check(True)
+        if active:self._clear_pointer(w,h,(.84,.56,1,.80),'费用条',(w//2,h//2))
         job = self.dev.post_screencap().wait()
         frame = job.get() if job.succeeded else None
         if frame is None or frame.shape[:2] != (h,w):

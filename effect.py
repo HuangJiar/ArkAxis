@@ -395,8 +395,24 @@ class Seeker:
                 self.clear_slow_panel(a)
                 return
         # A skill can become ready on the very last pulse.
-        if a.kind=='skill' and self.plan.get('check_ready',True) and not ready(self.im,a.path[1]):
-            raise RuntimeError('目标帧未见 READY，未确认')
+        self.check_skill_ready(a)
+
+    def check_skill_ready(self,a):
+        if a.kind!='skill' or not self.plan.get('check_ready',True):return
+        button=a.path[1]
+        if ready(self.im,button):return
+        if self.h.paused and self.io.clear_ready_pointer(button):
+            before=self.r.frames,self.h.dp,self.h.tick
+            time.sleep(.08)
+            self.snapshot()
+            if not self.h.paused or before!=(self.r.frames,self.h.dp,self.h.tick):
+                raise RuntimeError('移开鼠标复查 READY 时暂停、时间或费用改变，未开技能')
+            if not selected(self.im) or pointing(self.im):
+                raise RuntimeError('复查 READY 时选人面板异常，未开技能')
+            if ready(self.im,button):
+                self.log('移开鼠标后确认 READY')
+                return
+        raise RuntimeError('目标帧未见 READY，未开技能')
     def pulse_once(self,i,a):
         if not self.h.paused:raise RuntimeError('过1帧需要暂停')
         if not selected(self.im):
@@ -459,8 +475,7 @@ class Seeker:
                 raise RuntimeError('未选中目标，已暂停')
             self.log('进入子弹时间 '+self.state())
             self.reach(a,True)
-            if a.kind=='skill' and self.plan.get('check_ready',True) and not ready(self.im,a.path[1]):
-                raise RuntimeError('目标帧没有看到 READY，保持暂停')
+            self.check_skill_ready(a)
     def commit(self,i,a):
         if not self.h.paused:raise RuntimeError('禁止在运行中提交')
         self.log.save(f'{i:02}-select',self.im)
