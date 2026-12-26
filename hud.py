@@ -43,8 +43,7 @@ class Reader:
         self.cycle=cycle
         self.ignore_bar=False
         self.samples=np.load(MODEL,allow_pickle=False)
-    def read(self,im):
-        g=patch(im)
+    def _digits(self,g):
         # The hollow C-shaped diamond must also be visible, including in slow motion.
         white=float(np.median(g[43:58,22:31]))
         black=float(np.percentile(g[34:68,20:65],15))
@@ -59,6 +58,17 @@ class Reader:
             if errors[k]>.080:return None
             conf=min(conf,1-float(errors[k]))
             cost=cost*10+k
+        return cost,conf,white,black
+
+    def read_cost(self,im):
+        digits=self._digits(patch(im))
+        return digits[0] if digits is not None else None
+
+    def read(self,im):
+        g=patch(im)
+        digits=self._digits(g)
+        if digits is None:return None
+        cost,conf,white,black=digits
         if self.ignore_bar:return Hud(cost,0,self.is_paused(im),round(conf,3))
         # Median over three rows of the bar rejects compressed video edge noise.
         row=np.median(g[100:105,:],axis=0)

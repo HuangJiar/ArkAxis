@@ -10,9 +10,9 @@ from ruler import Ruler,label,Estimate
 from cooldown import Cooldown
 from plan import compile_live,uses_cd,first_step, integer,DEPLOY_LEAD
 
-def _dim_controls(im):
+def _dim_controls(im,percentile=90):
     h,w=im.shape[:2]
-    return np.percentile(im[int(.05*h):int(.09*h),int(.93*w):int(.96*w),1],90)<145
+    return np.percentile(im[int(.05*h):int(.09*h),int(.93*w):int(.96*w),1],percentile)<145
 
 def _dial_edges(im):
     # Perspective tilts the four white edges. Two opposite slopes remain
@@ -44,8 +44,11 @@ def selected(im):
     # Require independent dial evidence before accepting a shorter divider.
     return bool((blue.mean(axis=1)>.48).any() and _dim_controls(im) and _dial_edges(im))
 
-def pointing(im):
-    return selected(im) and _dim_controls(im)
+def pointing(im,*,after_drag=False):
+    if not selected(im):return False
+    if _dim_controls(im):return True
+    # A white diamond edge may cross the dimmed controls on top-right drops.
+    return after_drag and _dim_controls(im,85) and _dial_edges(im)
 
 class Seeker:
     def __init__(self,io,plan,log):
@@ -83,13 +86,15 @@ class Seeker:
         for _ in range(3):
             im=self.io.grab(True)
             self.im=im  # Keep the actual failed frame for the stop screenshot.
+            if dial:
+                # Both drags share one paused sample. The diamond can obscure
+                # the play icon and the bar. Read both again after release.
+                dp=self.reader.read_cost(im)
+                if dp is None:continue
+                if dp!=self.h.dp:raise RuntimeError('选择方向期间费用改变')
+                return
             h=self.reader.read(im)
             if h:
-                if dial and self.h.paused and h.paused and pointing(im):
-                    # The dark dial overlay can hide all but a sliver of the bar.
-                    # Keep the clean paused sample; commit rechecks after closure.
-                    if h.dp!=self.h.dp:raise RuntimeError('选择方向期间费用改变')
-                    return
                 if self.r:
                     # The first grab after resuming or pulsing can also miss a full cycle.
                     since=getattr(self,'resume_at',None) if self.h.paused else self.last_read
@@ -104,6 +109,7 @@ class Seeker:
                         if h.tick!=self.h.tick:self.last_change=time.monotonic()
                 self.h=h;self.last_read=time.monotonic()
                 return
+        if dial:raise RuntimeError('选择方向期间费用不可读，停止确认')
         if isinstance(getattr(self,'r',None),Cooldown):raise RuntimeError('再部署参照无法唯一追踪或费用不可读，停止确认')
         raise RuntimeError('费用条不可读，停止确认')
     def toggle(self,paused):
@@ -427,13 +433,11 @@ class Seeker:
             if a.cost and self.h.dp<a.cost:raise RuntimeError('费用不足')
             self.bind(a)
             if len(a.path)>2:
-                before=self.r.frames,self.h.dp,self.h.tick
+                if not self.h.paused:raise RuntimeError('拖卡前未暂停，停止部署')
                 self.stroke(self.io,*self.gestures(a)[0])
                 self.snapshot(dial=True)
-                if before!=(self.r.frames,self.h.dp,self.h.tick):
-                    raise RuntimeError('拖卡期间时间或费用改变，停止确认')
-                if not self.h.paused or not pointing(self.im):
-                    raise RuntimeError(f'未确认暂停中的方向盘，目标格 {a.tile}，暂停={self.h.paused}，面板={selected(self.im)}，控件变暗={_dim_controls(self.im)}，白色斜边={_dial_edges(self.im)}，停止')
+                if not pointing(self.im,after_drag=True):
+                    raise RuntimeError(f'未确认方向盘，目标格 {a.tile}，面板={selected(self.im)}，控件变暗={_dim_controls(self.im)}，白色斜边={_dial_edges(self.im)}，停止')
         else:
             if slowed:
                 self.reach(a,False)
