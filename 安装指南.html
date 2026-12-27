@@ -17,8 +17,10 @@ nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}a{text-underline-offset:
 <nav><a href="#python">安装 Python</a><a href="#check">验证安装</a><a href="#start">启动工具</a><a href="#config">配置 MAA</a><a href="#game">首次演习</a><a href="#help">常见问题</a></nav></header>
 <h2>1　准备文件和环境</h2>
 <ul><li>按 <kbd>Win</kbd> + <kbd>I</kbd> 打开 Windows 设置，进入「系统 → 系统信息」或「关于」，查看「系统类型」。本指南适用于 64 位操作系统、基于 x64 的处理器。</li>
-<li>准备好 <code>ArkAxis.zip</code>、已解压的 MAA 和可联网的环境。第一次启动会从 Python 包仓库下载依赖。编辑操作轴时不用启动游戏。</li>
-<li>实操使用《明日方舟》国服 PC 客户端和 AFA（Arknights Frame Assistant）。发行包内置 2,160 张头像，解压时请保留 assets 文件夹。MAA 提供地图和基础头像资源，不要同时运行它的自动操作。</li></ul>
+<li>下载 <a href="https://github.com/HuangJiar/ArkAxis/releases/latest">ArkAxis.zip</a>，解压时请保留 <code>assets</code> 文件夹，其中包含 2,160 张头像。首次启动会联网安装依赖，编辑操作轴时可以不开游戏。</li>
+<li><strong>配置必需</strong> · <a href="https://github.com/MaaAssistantArknights/MaaAssistantArknights">MAA 仓库</a> · <a href="https://github.com/MaaAssistantArknights/MaaAssistantArknights/releases/latest">下载 Windows x64 完整包</a>。解压 <code>MAA-v…-win-x64.zip</code>，保留 <code>resource</code> 文件夹。ArkAxis 仅读取资源，无需启动 MAA。</li>
+<li><strong>实操必需</strong> · <a href="https://github.com/CloudTracey/arknights-frame-assistant">AFA 仓库</a> · <a href="https://github.com/CloudTracey/arknights-frame-assistant/releases/latest">下载 AFA.exe</a>。使用《明日方舟》国服 PC 客户端，执行操作轴时保持 AFA 开启，按第 6 步核对热键。</li>
+<li><strong>可选</strong> · <a href="https://github.com/ZeroAd-06/ArknightsCostBarRuler">PC 费用尺仓库</a> · <a href="https://github.com/ZeroAd-06/ArknightsCostBarRuler/releases/tag/v2.3.2">下载已测试的 v2.3.2</a>。仅在「轴设置」勾选「接入费用尺」时需要。解压后运行 <code>ruler-app.exe</code>，选择同一个游戏窗口、正常回费和从 0 起算的显示模式。</li></ul>
 <h2 id="python">2　下载并安装 Python 3.13</h2>
 <p>启动脚本指定了 Python 3.13。电脑上已有 3.12、3.14 等版本时，可以保留，另装 3.13 即可。</p>
 <h3>2.1　选对安装文件</h3>

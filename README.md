@@ -4,10 +4,18 @@
 
 ## 快速开始
 
-1. 从 [最新发行版](https://github.com/HuangJiar/ArkAxis/releases/latest) 下载 **ArkAxis.zip**，解压到可写目录，打开其中的「安装指南.html」。
-2. 安装 Python 3.13 x64，保留 Python Launcher 和 Tcl/Tk。准备 MAA 的资源文件及 AFA（Arknights Frame Assistant）。
-3. 双击「启动.cmd」，首次启动会联网安装依赖。按提示选择 MAA 目录。ArknightsGameData 和 ArkLab 可选，纯费用轴无需填写初始费用。
-4. 先在演习中测试。保持 AFA 开启，确认 W 暂停选中、T 和 R 过帧以及空格暂停可用。游戏使用 16:9 窗口、UI 100%、1 倍速。推荐客户区 1920×1080。**1280×720 为试验性支持**，已在 H7-1 演习中实测前 6 步部署，技能和同帧连招尚未在该分辨率下实机验证。请确保底栏、暂停键均无遮挡。其他尺寸和 UI 缩放不保证可用。启用 AFA 开局暂停后，「从头执行」支持从编队界面自动点击开始行动，也可从关内暂停开始。「从选中操作执行」仅支持关内暂停。切回游戏，按 **F8** 启动，**F10** 急停并在检测到战斗运行时尝试暂停。停止后请核对游戏暂停状态和最后一次操作是否已生效。
+从 [ArkAxis 最新发行版](https://github.com/HuangJiar/ArkAxis/releases/latest) 下载 **ArkAxis.zip**，解压到可写目录，打开「安装指南.html」。以下工具需单独下载。
+
+| GitHub 仓库 | 下载 | 什么时候需要 |
+|---|---|---|
+| [MAA · MaaAssistantArknights](https://github.com/MaaAssistantArknights/MaaAssistantArknights) | [Windows x64 完整包](https://github.com/MaaAssistantArknights/MaaAssistantArknights/releases/latest) | 初次配置需要。解压 `MAA-v…-win-x64.zip`，在 ArkAxis 中选择包含 `resource` 的文件夹。只使用资源，无需启动 MAA。 |
+| [AFA · Arknights Frame Assistant](https://github.com/CloudTracey/arknights-frame-assistant) | [AFA.exe](https://github.com/CloudTracey/arknights-frame-assistant/releases/latest) | 实机执行时保持运行。将 W 绑定到「暂停选中」，T、R 分别设为 165 ms、30 ms 过帧，空格绑定暂停。 |
+| [PC 费用尺 · ArknightsCostBarRuler](https://github.com/ZeroAd-06/ArknightsCostBarRuler) | [已测试的 v2.3.2](https://github.com/ZeroAd-06/ArknightsCostBarRuler/releases/tag/v2.3.2) | 可选。仅在轴设置勾选「接入费用尺」时需要。解压后运行 `ruler-app.exe`，选择同一个 PC 游戏窗口。 |
+
+1. 安装 Python 3.13 x64，保留 Python Launcher 和 Tcl/Tk。
+2. 双击「启动.cmd」，首次启动会联网安装依赖。按提示选择 MAA 目录。ArknightsGameData 和 ArkLab 可选，纯费用轴无需填写初始费用。
+3. 先在演习中测试。保持 AFA 开启，核对上表中的热键。游戏使用 16:9 窗口、UI 100%、1 倍速。推荐客户区 1920×1080。**1280×720 为试验性支持**，已在 H7-1 演习中实测前 6 步部署，技能和同帧连招尚未在该分辨率下实机验证。请确保底栏、暂停键均无遮挡。其他尺寸和 UI 缩放不保证可用。
+4. 启用 AFA 开局暂停后，「从头执行」支持从编队界面自动点击开始行动，也可从关内暂停开始。「从选中操作执行」仅支持关内暂停。切回游戏，按 **F8** 启动，**F10** 急停并在检测到战斗运行时尝试暂停。停止后请核对游戏暂停状态和最后一次操作是否已生效。
 
 详见[使用说明](使用说明.txt)。运行记录和截图保存在本地，分享问题时请先检查截图中的个人信息。
 
