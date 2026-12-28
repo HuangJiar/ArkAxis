@@ -3,81 +3,68 @@ from functools import lru_cache
 from paths import GAME
 from costbar import CostBarError
 import json
-import struct
+from recovery import MAX_CYCLE, recovery
 import time
 from plan import level,unpack_action,kind_alias
 
-def f32(x):
-    return struct.unpack('f',struct.pack('f',x))[0]
-
-STEP=f32(.0333333)
-
-@lru_cache(maxsize=8)
-def table(cycle):
-    # (number of automatic credits, visible mark). Extend lazily.
-    def generate():
-        period=f32(cycle/30)
-        remaining=period
-        paid=0
-        while True:
-            mark=max(0,min(cycle-1,round((period-remaining)/STEP)-1))
-            yield paid,mark
-            remaining=f32(remaining-STEP)
-            if remaining<1.e-5:
-                remaining=f32(remaining+period)
-                paid+=1
-    return [],generate()
-
 def display(f,cycle=30):
-    if not 0<=f<=500000:raise ValueError('费用尺范围限于开局后 50 万帧')
-    values,source=table(cycle)
-    while f>=len(values):values.append(next(source))
-    return values[f]
+    return recovery(cycle).phase(f,False)
 
 def matches(f,cycle=30):
-    key=display(f,cycle)
-    return tuple(i for i in range(max(0,f-1),f+2) if display(i,cycle)==key)
+    return recovery(cycle).matches(f,False)
 
 def label(frames):
     return ' / '.join('F'+str(x) for x in sorted(set(frames)))
 
 @lru_cache(maxsize=16)
 def economy(stage):
-    lv=level(stage)['levelId'].lower()
+    m=level(stage)
+    lv=m['levelId'].lower()
+    masks={'ALL'}
+    if m['stageId'].lower().endswith('#f#'):masks.add('FOUR_STAR')
     file=GAME/'levels'/(lv+'.json') if GAME else None
     if not file or not file.is_file():
         return None,30,99
-    options=json.loads(file.read_text(encoding='utf8'))['options']
-    return options['initialCost'],round(30*options['costIncreaseTime']),options['maxCost']
+    data=json.loads(file.read_text(encoding='utf8'))
+    options=data['options']
+    interval=options['costIncreaseTime']
+    for rune in data.get('runes') or []:
+        if rune['key']=='global_cost_recovery_mul' and rune.get('difficultyMask','ALL') in masks:
+            for entry in rune['blackboard']:
+                if entry['key']=='scale':interval*=entry['value']
+    return options['initialCost'],round(30*interval),options['maxCost']
 
-def phase(f,period,external):
-    # Logical-frame axes still use the battle clock. Predict which reading
-    # matches an absolute F, without treating the app's own uptime as F.
-    earned,mark=display(f,period)
-    if external and mark and f>mark and display(f-mark-1,period)==(earned,0):
-        mark+=1  # two empty frames at the beginning of this cycle
-    return earned,mark
+def plan_cycle(plan):
+    # v0.3.0 saved cycle=30 on every edit, even for slow stages.
+    manual=plan.get('cycle',30)
+    if not plan.get('external_ruler') and manual!=30:return manual
+    return economy(plan['stage'])[1] if 'stage' in plan else 30
 
-def phase_candidates(earned,mark,period,external=False):
-    start=earned*period
-    return tuple(i for i in range(max(start-1,0),start+period+3) if phase(i,period,external)==(earned,mark))
+def validate_recovery(plan):
+    period=plan_cycle(plan)
+    if not 2<=period<=MAX_CYCLE:
+        raise ValueError(f'关卡回费周期 {period} 帧无法用于精准模式，请使用再部署计时或估时')
+    return period
 
 def hint(plan,step):
-    cycle=plan.get('cycle',30)
     if plan.get('clock')=='time':return '实际时间估算，无法辨帧'
     if step.kind=='pulse':return ''
     if step.cd is not None:return '再部署倒计时，约 3 帧同显'
+    cycle=validate_recovery(plan)
     if step.dp is not None:
-        if step.tick==0:return '空条可能两帧同显'
+        if step.pct is not None:return '按费用尺当期帧数换算'
+        hidden=recovery(cycle).empty_span()
+        if step.tick==0:return f'空条可能有 {hidden} 帧同显' if hidden>1 else ''
         if plan.get('external_ruler'):
-            if step.tick==1:return '早期费用尺可能从 0 跳至 2'
-            if step.tick==cycle:return '仅限 31 帧周期'
+            if step.tick<hidden:return f'早期费用尺可能从 0 跳至 {hidden}'
+            if step.tick>=cycle:return f'需当期至少 {step.tick+1} 帧，执行时核对'
             return ''
         if step.tick==cycle-1:return '早期可能无满条'
+        if step.tick<hidden-1:return '该刻度可能始终不可见'
         return ''
     if plan.get('sync','opening')=='relative':
         return '相对起点，现场判定'
-    frames=matches(step.frame,cycle)
+    frames=recovery(cycle).matches(step.frame,bool(plan.get('external_ruler')))
     return '同显 '+label(frames) if len(frames)>1 else ''
 
 def fee_only(plan):
@@ -101,46 +88,63 @@ def stage_base(plan):
 
 class Ruler:
     def __init__(self,plan,hud):
-        self.cycle=plan.get('cycle',30)
-        base,period,self.cap=economy(plan['stage'])
-        if period!=self.cycle or period!=30:
-            raise ValueError(f'当前自然回复周期 {period}，精准模式只校准了每费 30 帧。请改为估时或使用离线模拟')
+        _,_,self.cap=economy(plan['stage'])
+        nominal=validate_recovery(plan)
         if hud.dp>=self.cap:raise ValueError('封顶不能辨帧')
         sync=plan.get('sync','opening')
         self.offset=0
         self.external=plan.get('external_ruler',False)
-        if self.external and hud.external is None:raise ValueError('等待外部费用尺读数')
         self.fee_only=fee_only(plan)
+        if self.external:
+            sample=hud.external
+            if sample is None:raise ValueError('等待外部费用尺读数')
+            self.model=sample.model
+            if not sample.calibrated and sample.period in (nominal,nominal+1):
+                self.model=recovery(nominal,sample.model.k)
+            if nominal!=30 and abs(sample.period-nominal)>1:
+                raise CostBarError(f'此轴预计 {nominal} 帧/费，费用尺报告 {sample.period} 帧。请核对校准和 2606 端口，避免同时运行多份费用尺')
+        else:
+            self.model=recovery(nominal,hud.scale)
+        self.cycle=self.model.nominal
+        self.h=hud
         if self.fee_only:
-            # Relative HUD progress is used only for liveness and pause checks.
-            # No elapsed battle frame can be inferred from spendable DP.
-            self.h=hud
+            # Relative progress is only used for liveness and pause checks.
+            # Spendable DP cannot tell us how many natural cycles have passed.
             self.progress=0
             self.full_seen=hud.tick==self.cycle-1
             return
         base=stage_base(plan)
         if sync=='anchor':
             f=plan['start_frame']
-            if phase(f,self.cycle,self.external)[1]!=hud.tick:raise ValueError('标定帧与画面条内位置不符')
-            choices=matches(f)
+            if self.model.phase(f,self.external)[1]!=hud.tick:raise ValueError('标定帧与画面条内位置不符')
+            choices=self.matches(f)
         else:
             earned=plan['natural_at_start'] if 'natural_at_start' in plan else hud.dp-base
             if type(earned)!=int or earned<0:raise ValueError('费用与开局不符，中途接入请选已知帧标定')
-            choices=phase_candidates(earned,hud.tick,self.cycle,self.external)
+            choices=self.model.candidates(earned,hud.tick,self.external)
             if not choices:raise ValueError('没有对应帧，核对起点自然回费数和费用尺')
             if sync=='relative':
-                if len(choices)>1:raise ValueError('相对起点有两帧同显，请在非空条位置同步')
+                if len(choices)>1:raise ValueError('相对起点有多帧同显，请在非空条位置同步')
                 self.offset=plan.get('start_frame',0)-choices[0]
             elif sync!='opening':raise ValueError('未知同步模式')
         self.absolute=choices
-        self.h=hud
+
+    def matches(self,f):
+        return self.model.matches(f,self.external)
+
+    @property
+    def period(self):
+        return self.h.external.period if self.external else self.cycle
 
     @property
     def frames(self):
         if self.fee_only:
-            ambiguous=self.h.external.ambiguous if self.external else not self.full_seen and self.h.tick==0
-            if ambiguous:return (self.progress,self.progress+1)
-            return (self.progress,)
+            if self.external:
+                span=self.h.external.span
+            elif self.h.tick==0:
+                span=max(1,self.model.empty_span()-int(self.full_seen))
+            else:span=1
+            return tuple(range(self.progress,self.progress+span))
         return tuple(f+self.offset for f in self.absolute)
 
     def observe(self,h):
@@ -154,9 +158,8 @@ class Ruler:
             self.full_seen |= h.tick==self.cycle-1
             self.h=h
             return
-        # One capture gap must be much shorter than a full period. The same
-        # empty bar can persist across two logical frames, even when paused.
-        opts=[f for f in range(self.absolute[0],self.absolute[-1]+17) if phase(f,self.cycle,self.external)[1]==h.tick]
+        opts=[f for f in range(self.absolute[0],self.absolute[-1]+17)
+              if self.model.phase(f,self.external)[1]==h.tick]
         if not opts:raise RuntimeError(f'费用尺不连续 {self.h.tick} → {h.tick}，停止推算')
         self.absolute=tuple(opts)
         self.h=h
@@ -166,24 +169,23 @@ class Ruler:
             if a.frame in self.frames:return 0
             return a.frame-self.frames[-1]
         if self.external:
-            # Match the reported zero-based currentFrame verbatim. Spending
-            # changes the displayed DP without resetting the current cycle.
-            period=self.h.external.period
+            # Use the actual cycle for the last approach and confirmation.
+            # Later cycles are estimates until the next live observation.
+            period=self.period
             diff=a.dp-self.h.dp
-            if diff<0:return (a.tick-self.h.tick)%period or period
-            if diff>0:return period-self.h.tick+(diff-1)*self.cycle+a.tick
-            if a.tick>=period:
+            tick=a.tick_for(period)
+            if diff<0:return (tick-self.h.tick)%period or period
+            if diff>0:return period-self.h.tick+(diff-1)*self.cycle+a.tick_for(self.cycle)
+            if tick>=period:
                 raise CostBarError(f'{a.when} 不在费用尺当前 {period} 帧周期内')
-            return a.tick-self.h.tick
+            return tick-self.h.tick
         if self.h.dp>a.dp:
-            # A passive drain may occur at any phase. Approach the next
-            # matching tick and recheck DP; a matching tick alone is never zero.
+            # A passive drain may occur at any phase. A matching tick alone is never zero.
             return (a.tick-self.h.tick)%self.cycle or self.cycle
         if self.fee_only:
             return a.distance(None,self.h,self.cycle)
-        paid=display(self.absolute[-1])[0]+a.dp-self.h.dp
-        if paid<0:raise RuntimeError(f'{a.when} 早于当前可推算的费用范围，无法验证迟到帧数')
-        targets=phase_candidates(paid,a.tick,self.cycle)
+        paid=self.model.phase(self.absolute[-1],False)[0]+a.dp-self.h.dp
+        targets=self.model.candidates(paid,a.tick,False)
         if not targets:raise RuntimeError(f'{a.when} 在本段没有对应显示帧')
         if set(self.absolute).intersection(targets):return 0
         return targets[0]-self.absolute[-1]

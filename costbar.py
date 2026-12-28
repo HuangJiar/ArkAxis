@@ -7,6 +7,7 @@ import time
 
 from wsproto import WSConnection, ConnectionType, events
 from wsproto.utilities import ProtocolError
+from recovery import MAX_CYCLE, Recovery, recovery, scale
 
 
 class CostBarError(RuntimeError):
@@ -23,7 +24,13 @@ class Sample:
     tick:int
     period:int
     elapsed:int
-    ambiguous:bool
+    span:int
+    model:Recovery
+    calibrated:bool
+
+    @property
+    def ambiguous(self):
+        return self.span>1
 
     @classmethod
     def parse(cls,data):
@@ -31,23 +38,38 @@ class Sample:
         if any(type(n) is not int or n<0 for n in values):
             raise CostBarError('费用尺没有有效的循环帧读数')
         _,tick,period,_=values
-        if period not in (30,31) or tick>=period:
-            raise CostBarError(f'费用尺循环帧异常 {tick}/{period}，请使用正常回费配置')
-        # The early empty bar can represent either of two logical frames.
-        # After the 31-frame boundary the accumulator starts near one step.
+        if not 2<=period<=MAX_CYCLE+1 or tick>=period:
+            raise CostBarError(f'费用尺循环帧异常 {tick}/{period}，请核对回费配置')
         debug=data.get('timingDebug')
         if not isinstance(debug,dict):
             raise CostBarError('费用尺未提供有效计时数据，请检查费用条是否冻结')
         acc=debug.get('accumulatorFp')
         speed=debug.get('speedFp')
-        unique=type(acc) is int and type(speed) is int and speed>0 and acc*2>=speed
-        return cls(*values,ambiguous=tick==0 and not unique)
+        required=debug.get('requiredFp')
+        k=scale(data.get('captureWidth') or 1920,data.get('captureHeight') or 1080)
+        if type(speed) is not int or speed<=0 or type(acc) is not int:
+            raise CostBarError('费用尺计时参数无效')
+        # totalFramesInCycle is authoritative for this cycle. requiredFp
+        # describes the base rate, including fractional (e.g. 37.5f) profiles.
+        if required is not None:
+            if type(required) is not int or required<=0:
+                raise CostBarError('费用尺校准参数无效')
+            model=Recovery(required,speed,k)
+            if abs(period-model.nominal)>1:
+                raise CostBarError(f'费用尺周期 {period} 与校准参数不符，请检查费用尺')
+        else:
+            model=recovery(period,k)
+        span=model.empty_span(acc) if tick==0 else 1
+        return cls(*values,span=span,model=model,calibrated=required is not None)
 
     def advance(self,previous):
         delta=self.elapsed-previous.elapsed
-        expected=(self.tick-previous.tick)%previous.period
+        wrapped=self.tick<previous.tick
+        expected=self.tick-previous.tick+(previous.period if wrapped else 0)
+        if self.calibrated and previous.calibrated and self.model!=previous.model:
+            raise CostBarError('费用尺校准、回费速度或窗口尺寸在执行期间改变，请重新同步')
         if (self.frame_id<previous.frame_id or delta!=expected or not 0<=delta<=16
-                or (self.period!=previous.period and self.tick>=previous.tick)):
+                or (self.period!=previous.period and (not wrapped or abs(self.period-previous.period)>1))):
             raise CostBarError(f'费用尺读数不连续 {previous.tick} → {self.tick}，请检查是否重置或丢帧')
         return delta
 
@@ -105,13 +127,19 @@ class CostBar:
             raise CostBarError('费用尺连接中断或消息无效') from exc
         return newest
 
-    def read(self,hud,shape):
+    def read(self,hud,shape,*,confirmed_selection=False):
         # A paused capture must be newer than the start of this read. The
         # previous paused frame may predate a complete W, T or R operation.
         deadline=time.monotonic()+(.35 if hud.paused else .115)
         after=self.last_id
         first=True
         reason='采集未更新'
+        # Selecting a card or a field unit disables the speed button. The
+        # ruler labels both sides of a pause in bullet time as 0.2x.
+        states=('1x_paused','0.2x_paused') if hud.paused else ('1x_running','0.2x_running')
+        # This state has no pause bit. Use it only if the game itself
+        # positively shows the pause/run glyph and an open selection panel.
+        if confirmed_selection:states+=('deploying_operator',)
         while True:
             try:
                 data=self.latest(deadline)
@@ -125,9 +153,9 @@ class CostBar:
                 reason='费用区被遮挡或费用为负'
             elif (data.get('captureHeight'),data.get('captureWidth'))!=shape[:2]:
                 raise CostBarError('费用尺与游戏客户区尺寸不同，请核对捕获窗口')
-            elif data.get('battleState')!=('1x_paused' if hud.paused else '1x_running'):
-                if not first:raise StateMismatch('费用尺与游戏暂停状态不一致，请保持 1 倍速')
-                reason='与游戏暂停状态不一致，请保持 1 倍速'
+            elif data.get('battleState') not in states:
+                reason=f"状态 {data.get('battleState')} 与游戏{'暂停' if hud.paused else '运行'}不匹配（支持 1 倍速和子弹时间）"
+                if not first:raise StateMismatch('费用尺'+reason)
             elif type(fid) is not int:
                 raise CostBarError('费用尺缺少采集编号')
             elif self.last_id is not None and fid<self.last_id:

@@ -5,6 +5,7 @@ from pathlib import Path
 from plan import compile_live,uses_cd, first_step, ROOT, integer, deployment_mode
 from hud import Reader,battle_pause_state
 import costbar
+from ruler import validate_recovery
 import threading
 
 
@@ -78,13 +79,19 @@ def display_hint(im):
 
 
 def prepare_battle(io,plan,log):
-    reader=Reader(plan.get('cycle',30))
+    cycle=30 if uses_cd(plan) or plan.get('clock')=='time' else validate_recovery(plan)
+    reader=Reader(cycle)
     external=plan.get('external_ruler') and not uses_cd(plan)
     if external:
         # Check the API before clicking Start. The stream for play opens
         # after the loading screen, with no old lobby snapshots queued.
         with costbar.CostBar() as meter:
-            log(f"接入外部费用尺 {meter.initial.get('appVersion','')} · 当前费用 + currentFrame（从 0 开始）")
+            profile=next((p.get('totalFrames') for p in meter.initial.get('profiles',[]) if p.get('isActive')),None)
+            log(f"接入外部费用尺 {meter.initial.get('appVersion','')} · 校准 {profile or '未知'} · 循环帧从 0 起算")
+            if cycle!=30 and profile and profile.endswith('f') and profile[:-1].isdigit() and int(profile[:-1])!=cycle:
+                raise costbar.CostBarError(f'关卡预计 {cycle} 帧/费，接口校准为 {profile}。请核对校准档及是否有多份费用尺占用 2606 端口，尚未操作')
+    elif not uses_cd(plan) and plan.get('clock')!='time':
+        log(f'按画面费用条计时 · {cycle} 帧/费')
     reader.ignore_bar=uses_cd(plan) or bool(external)
     im=io.grab(True)
     h=reader.read(im)

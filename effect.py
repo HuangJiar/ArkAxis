@@ -6,9 +6,9 @@ from pathlib import Path
 import numpy as np
 import cv2 as cv
 from cards import locate,ready
-from hud import Reader
+from hud import Reader,battle_pause_state
 from costbar import CostBar,StateMismatch
-from ruler import Ruler,label,Estimate
+from ruler import Ruler,label,Estimate,plan_cycle
 from cooldown import Cooldown
 from plan import compile_live,uses_cd,first_step, integer,DEPLOY_LEAD
 
@@ -62,7 +62,7 @@ class Seeker:
         self.plan=plan
         self.stroke=stroke
         self.gestures=gestures
-        self.reader=Reader(plan.get('cycle',30))
+        self.reader=Reader(plan_cycle(plan) if plan.get('clock')!='time' else 30)
         self.meter=meter
         self.reader.ignore_bar=uses_cd(plan) or self.meter is not None
         self.r=None
@@ -84,10 +84,10 @@ class Seeker:
         log('同步 '+self.state())
     def state(self):
         if isinstance(self.r,Cooldown):return f'再部署 CD{self.r.left/10:.1f} · {self.h.dp} 费'
-        source='外部费用尺' if self.meter else '费用尺'
+        source=f'外部费用尺（本周期 {self.h.external.period} 帧）' if self.meter else '费用尺'
         if getattr(self.r,'fee_only',False) is True:
             return f'{source} {self.h.dp}+{self.h.tick}'+(' 可能同显' if len(self.r.frames)>1 else '')
-        return ('估算 · 无法辨帧 ' if self.estimated else '外部费用尺 ' if self.meter else '')+label(self.r.frames)+(' 同显' if len(self.r.frames)>1 else '')+f' · {self.h.dp}+{self.h.tick}'
+        return ('估算 · 无法辨帧 ' if self.estimated else source+' ' if self.meter else '')+label(self.r.frames)+(' 同显' if len(self.r.frames)>1 else '')+f' · {self.h.dp}+{self.h.tick}'
     def snapshot(self,*,dial=False):
         for attempt in range(3):
             im=self.io.grab(True)
@@ -102,7 +102,9 @@ class Seeker:
             h=self.reader.read(im)
             if h:
                 if self.meter:
-                    try:h=self.meter.read(h,im.shape)
+                    try:
+                        confirmed=selected(im) and not pointing(im) and battle_pause_state(im)==h.paused
+                        h=self.meter.read(h,im.shape,confirmed_selection=confirmed)
                     except StateMismatch:
                         if attempt==2:raise
                         continue
@@ -136,6 +138,14 @@ class Seeker:
                 if not paused:self.last_change=time.monotonic()
                 return
         raise RuntimeError('空格未切换暂停状态，请核对键位')
+    def slow_threshold(self,a):
+        if a.cd is not None:return 3
+        # An empty bar on a 90f stage can jump straight to +4. Pause
+        # before that transition, even if the last distinct value was +0.
+        if a.dp is not None and isinstance(self.r,Ruler) and self.r.cycle!=30:
+            return max(2,len(self.r.frames)+1)
+        return 2
+
     def approach(self,a,threshold):
         if self.r.distance(a)<=threshold:return
         self.toggle(False)
@@ -206,16 +216,15 @@ class Seeker:
                 if not selected(self.im) or pointing(self.im):
                     raise RuntimeError('逐帧点动后选人面板异常，保持暂停')
                 pulses=pulses+1 if self.h.tick==prior else 0
-                # External progress includes the true cycle length. For a
-                # 0 -> 2 correction, the two possible starting frames overlap.
-                if self.r.fee_only and not self.meter:
-                    jumped=(self.h.tick-prior)%self.r.cycle>1 and (prior,self.h.tick)!=(28,0)
-                else:
-                    jumped=self.r.frames[0]-before[-1]>1
+                # Zero can cover several frames. Compare the nearest two
+                # possible frames, including the native bar's early wrap.
+                jumped=self.r.frames[0]-before[-1]>1
+                if self.r.fee_only and not self.meter and (prior,self.h.tick)==(self.r.cycle-2,0):
+                    jumped=False
                 if jumped:
                     raise RuntimeError('逐帧点动检测到跨帧，保持暂停')
                 continue
-            if slow and a.dp is not None and d>2:
+            if slow and a.dp is not None and d>self.slow_threshold(a):
                 # A debit can move the target away again during a T/R pulse.
                 if time.monotonic()>self.deadline:raise RuntimeError('等待费用变化超时，保持暂停')
                 self.toggle(False)
@@ -247,7 +256,7 @@ class Seeker:
     def wait_slow(self,a):
         mark=self.r.frames[-1]
         start=self.last_read
-        while self.r.distance(a)>(3 if a.cd is not None else 2):
+        while self.r.distance(a)>self.slow_threshold(a):
             if self.h.paused:raise RuntimeError('减速期间意外暂停')
             if time.monotonic()>self.deadline or time.monotonic()-self.last_change>2:
                 self.toggle(True)
@@ -326,7 +335,7 @@ class Seeker:
     def acceptable_frame(self,a):
         return len(self.r.frames)==1 or (
             self.plan.get('allow_ambiguous',False) and a.dp is not None and
-            a.tick==0 and self.h.dp==a.dp and self.h.tick==0 and len(self.r.frames)==2)
+            a.tick_for(self.r.period)==0 and self.h.dp==a.dp and self.h.tick==0 and len(self.r.frames)>1)
 
     def clear_slow_panel(self,a):
         if not self.h.paused or pointing(self.im) or (a is not None and (self.r.distance(a)!=0 or not self.acceptable_frame(a))):
@@ -397,7 +406,7 @@ class Seeker:
             raise RuntimeError('未识别到选人面板，请检查 AFA 是否运行且 W 绑定暂停选中，未确认')
         if gap:
             self.log(f'已暂停选中，子弹时间剩余 {gap} 帧 '+self.state())
-            if gap>(3 if a.cd is not None else 2) and not a.step_before:
+            if gap>self.slow_threshold(a) and not a.step_before:
                 self.toggle(False)
                 self.wait_slow(a)
                 if not selected(self.im) or pointing(self.im):
@@ -547,6 +556,10 @@ def execute_effects(io,plan,log):
 
 def _execute_steps(io,plan,log,steps,meter):
     s=Seeker(io,plan,log,meter)
+    if meter and s.h.external.calibrated:
+        for i,a in enumerate(steps,first_step(plan)):
+            if a.dp is not None and a.pct is None and a.tick>s.r.cycle:
+                raise CostBarError(f'第 {i} 步 {a.when} 超出当前费用尺校准范围（约 {s.r.cycle} 帧/费），尚未操作')
     resume=plan.get('_resume')
     if resume:
         first=next(a for a in steps if a.kind!='slow_point')
@@ -555,10 +568,9 @@ def _execute_steps(io,plan,log,steps,meter):
     if s.estimated and any(a.dp is not None and a.tick for a in steps):
         raise ValueError('估时模式不支持条内位置，请用帧或整数费')
     if not s.estimated and not plan.get('allow_ambiguous',False):
-        from ruler import matches
         for a in steps:
             if a.frame is not None and a.frame>=s.r.offset:
-                candidates=matches(a.frame-s.r.offset)
+                candidates=s.r.matches(a.frame-s.r.offset)
                 if len(candidates)>1:
                     raise ValueError('同显不可分辨：'+label(f+s.r.offset for f in candidates)+'，尚未操作')
     pulsed=False

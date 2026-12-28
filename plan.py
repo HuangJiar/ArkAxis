@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from paths import ROOT,RESOURCE
+from recovery import MAX_CYCLE
 DEPLOY_LEAD=5
 TILES=RESOURCE/'Arknights-Tile-Pos'
 DIR={'R':(1,0),'L':(-1,0),'U':(0,-1),'D':(0,1),'N':(0,0)}
@@ -30,11 +31,24 @@ def level(stage):
     if not stage or any(c in stage for c in r'/\*?[]:'): raise ValueError('关卡编号错误')
     # Prefer stable stage IDs over ambiguous activity codes.
     if not TILES.is_dir():raise ValueError('请在路径设置中指定 MAA 安装目录')
-    options=list(TILES.glob(stage+'-*.json'))
-    if not options and stage[0].isdigit(): options=list(TILES.glob('main_'+'-'.join(s.zfill(2) for s in stage.split('-'))+'-*.json'))
+    stage=stage.strip()
+    if not stage:raise ValueError('关卡编号错误')
+    tough=stage.startswith('磨难') or stage.endswith('磨难')
+    code=stage.removeprefix('磨难').removesuffix('磨难').strip().upper()
+    options=[] if tough else list(TILES.glob(stage+'-*.json'))
     if not options:
-        for sid in sorted(codes().get(stage.upper(),[])):
+        challenge=code.endswith('#F#')
+        ids=codes().get(code.removesuffix('#F#'),set())
+        # Display codes and internal indices diverge, e.g. 12-17 is 12-15.
+        if tough:ids={sid for sid in ids if sid.startswith('tough_')}
+        elif code[0:1].isdigit():
+            normal={sid for sid in ids if sid.startswith('main_')}
+            if normal:ids=normal
+        for sid in sorted(ids):
+            if challenge:sid+='#f#'
             options.extend(TILES.glob(sid+'-*.json'))
+    if not options and not tough and stage[0].isdigit():
+        options=list(TILES.glob('main_'+'-'.join(s.zfill(2) for s in stage.split('-'))+'-*.json'))
     if len(options)!=1:
         raise ValueError('未找到唯一关卡，改用 stageId，例如 main_00-02。候选 '+str([f.stem for f in options[:4]]))
     return json.loads(options[0].read_text(encoding='utf-8-sig'))
@@ -80,6 +94,10 @@ class Action:
     step_after:bool=False
     cd:int|None=None
     skip_deploy_check:bool=False
+    pct:float|None=None
+
+    def tick_for(self,period):
+        return self.tick if self.pct is None else round(self.pct*(period-1)/100)
     @property
     def slow_lead(self):
         return self.lead or 24
@@ -96,6 +114,7 @@ class Action:
         if self.kind=='pulse':return '立即'
         if self.cd is not None:return f'CD{self.cd/10:.1f}'
         if self.kind=='slow_point':return '从下步起'
+        if self.pct is not None:return f'{self.dp} 费 + {self.pct:g}%'
         return f'F{self.frame}' if self.dp is None else f'{self.dp} 费 + {self.tick}'
     def distance(self,frame,hud,cycle):
         if self.dp is None:return self.frame-frame
@@ -207,11 +226,13 @@ def compile_plan(plan, require=True, *, allow_names=False):
     integer(plan.get('timeout',240),1,7200)
     m=level(plan['stage'])
     if not isinstance(plan.get('actions'),list) or not plan['actions']:raise ValueError('轴为空')
-    cycle=integer(plan.get('cycle',30),2,180)
+    from ruler import plan_cycle
+    integer(plan.get('cycle',30),2,MAX_CYCLE)
+    cycle=plan_cycle(plan)
     speed=plan.get('clock','bar')
     if speed not in ('bar','time'):raise ValueError('clock 需为 bar 或 time')
-    if plan.get('external_ruler') and (speed!='bar' or cycle!=30):
-        raise ValueError('接入费用尺需要选择费用尺计时，周期使用普通 30 帧')
+    if plan.get('external_ruler') and speed!='bar':
+        raise ValueError('接入费用尺需要选择费用尺计时')
     integer(plan.get('start_frame',0))
     if 'stage_initial_dp' in plan:integer(plan['stage_initial_dp'],0,99)
     active=dict(plan.get('on_field',{}))
@@ -256,7 +277,7 @@ def compile_plan(plan, require=True, *, allow_names=False):
             if not isinstance(name,str):raise ValueError('干员名应为文本')
             if not name.strip():name=''
             if kind not in ('deploy','skill','retreat','wait'):raise ValueError('未知动作')
-            cd=None
+            cd=pct=None
             if isinstance(when,dict) and 'cd' in when:
                 if set(when)!={'cd'} or speed=='time':raise ValueError('再部署计时请单独使用 CD 秒数，不能估时')
                 cd=integer(when['cd'],1,999)
@@ -268,7 +289,9 @@ def compile_plan(plan, require=True, *, allow_names=False):
                     v=when['pct']
                     if not 0<=v<100:raise ValueError('百分比范围 0～99.99')
                     tick=round(v*(cycle-1)/100)
-                else:tick=integer(when.get('tick',0),0,cycle if plan.get('external_ruler') else cycle-1)
+                    if plan.get('external_ruler'):pct=v
+                # An external cycle is only known after entering battle.
+                else:tick=integer(when.get('tick',0),0,MAX_CYCLE if plan.get('external_ruler') else cycle-1)
                 frame=None
             else:
                 dp=None;tick=0;frame=integer(when)
@@ -336,7 +359,7 @@ def compile_plan(plan, require=True, *, allow_names=False):
             if speed=='time' and (hold or single or after or step_after):
                 raise ValueError('保持子弹时间和逐帧过时间需要费用尺模式')
             steps.append(Action(name,kind,tuple(tile),face,frame,dp,tick,lead,path,cost,early,
-                                slow_tile,slow_point,hold,after,single,step_after,cd,skip_deploy_check=skip))
+                                slow_tile,slow_point,hold,after,single,step_after,cd,skip_deploy_check=skip,pct=pct))
             hold,single=after,step_after
         except (ValueError,KeyError,TypeError) as exc:
             raise ValueError(f'第 {idx} 步：{exc}') from exc

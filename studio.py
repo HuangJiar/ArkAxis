@@ -22,7 +22,8 @@ import portraits
 import card_manager
 from cooldown import timers,center,identify,reference
 from plan import compile_live,uses_cd, unpack_action, deployment_mode, resume_plan, first_step
-from ruler import hint,Ruler,economy,label,matches,fee_only,stage_base
+from ruler import hint,Ruler,label,matches,fee_only,stage_base,plan_cycle,validate_recovery
+from recovery import MAX_CYCLE
 import threading, queue, tempfile
 
 INK='#192838'; MUTED='#597080'; TEAL='#007568'; PAPER='#f1f5f6'
@@ -247,7 +248,6 @@ class Studio:
         if not self.steps:return ''
         try:
             if self.steps[i].cd is not None:return '再部署倒计时，约 3 帧同显'
-            if economy(self.plan['stage'])[1]!=30:return '该关费用尺无法辨帧'
             return hint(self.plan,self.steps[i])
         except Exception as e:return str(e)
     def draw(self,event=None):
@@ -553,7 +553,8 @@ class Studio:
             ref=self.plan.get('cd_reference')
             self.desc.config(text='请先读取游戏或打开一张暂停截图'+(' · 再部署参照 '+ref['name'] if ref else ''))
             return
-        reader=Reader(self.plan.get('cycle',30))
+        cycle=plan_cycle(self.plan)
+        reader=Reader(cycle if 2<=cycle<=MAX_CYCLE and not uses_cd(self.plan) and self.plan.get('clock')!='time' else 30)
         reader.ignore_bar=bool(self.plan.get('external_ruler') and not uses_cd(self.plan))
         h=reader.read(self.image)
         if reader.ignore_bar and h:
@@ -577,9 +578,11 @@ class Studio:
         if h and self.plan.get('clock')!='time':
             try:
                 clock=Ruler(self.plan,h)
+                if not clock.external:text+=f'  ·  {clock.cycle} 帧/费'
                 if clock.fee_only:return self.desc.config(text=text+'  ·  纯费用轴')
                 f=clock.frames
                 text+='  ·  '+label(f)+(' 同显' if len(f)>1 else '（推算）')
+            except CostBarError as exc:text+='  ·  '+str(exc)
             except Exception:text+='  ·  无法标定'
         elif h:text+='  ·  估时'
         self.desc.config(text=text)
@@ -754,11 +757,14 @@ class Studio:
     def options(self,new=False):
         p={} if new else self.plan
         modes={'opening':'开局费用推算','anchor':'已知绝对帧','relative':'相对暂停点'}
-        def apply(stage,mode,external,sync,start,base,natural,initial,early,late,pause,allow,team):
+        def apply(stage,mode,external,period,sync,start,base,natural,initial,early,late,pause,allow,team):
             level(stage)
             if external and mode=='估时':raise ValueError('接入费用尺时请将计时切换为「费用尺」')
-            data=dict(stage=stage,clock='bar' if mode=='费用尺' else 'time',cycle=30,start_frame=int(start),sync=next(k for k,v in modes.items() if v==sync),late=int(late),pause_end=pause=='是',allow_ambiguous=allow=='是',team=team)
+            data=dict(stage=stage,clock='bar' if mode=='费用尺' else 'time',start_frame=int(start),sync=next(k for k,v in modes.items() if v==sync),late=int(late),pause_end=pause=='是',allow_ambiguous=allow=='是',team=team)
             data['external_ruler']=external
+            if period:
+                data['cycle']=int(period)
+                if not 2<=data['cycle']<=MAX_CYCLE:raise ValueError(f'回费周期请填 2～{MAX_CYCLE} 的整数，或留空自动识别')
             if not 0<=data['late']<=10:raise ValueError('容差 0～10')
             data['deploy_lead']=int(early)
             if not 1<=data['deploy_lead']<=10:raise ValueError('部署提前量 1～10 帧')
@@ -769,12 +775,14 @@ class Studio:
             if initial:data['initial_dp']=int(initial)
             self.image=None if new or stage!=self.plan['stage'] else self.image
             if new:self.plan=dict(actions=[]);self.path=ROOT/'plans'/'新轴.json';self.index=0
+            self.plan.pop('cycle',None)
             self.plan.pop('stage_initial_dp',None)
             self.plan.pop('initial_dp',None);self.plan.pop('natural_at_start',None);self.plan.update(data)
         yn=['是','否']
         self.dialog('新建操作轴' if new else '轴设置',[
           ('关卡编号或 stageId',p.get('stage','0-2')),('计时','估时' if p.get('clock')=='time' else '费用尺',['费用尺','估时']),
-          ('接入费用尺（按外部循环帧，0 起算）',p.get('external_ruler') is True),
+          ('接入费用尺（自动读取当期帧数，0 起算）',p.get('external_ruler') is True),
+          ('画面回费帧数/费（留空自动）',p.get('cycle') if p.get('cycle') not in (None,30) else ''),
           ('同步方式',modes[p.get('sync','opening')],list(modes.values())),('标定帧 / 相对起点',p.get('start_frame',0)),
           ('关卡初始费用（纯费用轴免填）',p.get('stage_initial_dp','')),
           ('已自然回复费用数  可留空',p.get('natural_at_start','')),('检查起点费用  可留空',p.get('initial_dp','')),
@@ -817,7 +825,7 @@ class Studio:
             for f,i,dp,tick in res.get('inputs',[]):
                 item=payload['actions'][i]
                 note='    △ 费用尺不可用' if tick<0 else ''
-                if tick==0 and len(matches(f))>1:note='    △ 同显 '+label(matches(f))
+                if tick==0 and len(matches(f,plan_cycle(plan)))>1:note='    △ 同显 '+label(matches(f,plan_cycle(plan)))
                 lines.append(f"{rows[i]}. {item[2]} {OPS[item[1]]}    F{f}    确认前 {dp} + {tick if tick>=0 else '不可读'}{note}")
             lines+=['','结果目录  '+path.name,*report.get('warnings',[])]
             show('\n'.join(lines))
@@ -862,13 +870,15 @@ class Studio:
             summary+='\n请在关内暂停。再部署参照为 '+(ref['name'] if ref else '最右侧红色冷却卡')
         elif plan.get('clock')!='time':
             stage_base(plan)
+            cycle=validate_recovery(plan)
             if plan.get('external_ruler'):
-                summary+='\n请启动 ArknightsCostBarRuler，选择正常回费，循环帧从 0 起算。'
-        if not cd and plan.get('clock')!='time' and economy(plan['stage'])[1]!=30:raise ValueError('该关不支持普通费用尺。可在轴设置明确选择估时，帧数无法验证。')
-        if plan.get('clock')!='time' and plan.get('sync')!='relative' and not plan.get('allow_ambiguous',False):
+                summary+='\n费用尺自动读取当期帧数。进关前选择匹配的校准档，只运行一份费用尺。'
+                if cycle!=30:summary+=f' 预计 {cycle} 帧/费。'
+            else:summary+=f'\n按画面费用条计时，{cycle} 帧/费。'
+        if not cd and not plan.get('external_ruler') and plan.get('clock')!='time' and plan.get('sync')!='relative' and not plan.get('allow_ambiguous',False):
             for i,a in enumerate(steps,1):
-                if a.frame is not None and len(matches(a.frame))>1:
-                    raise ValueError(f'第 {i} 步费用条同显 {label(matches(a.frame))}，无法唯一确认。请调整时机，或在轴设置中允许同显时确认。')
+                if a.frame is not None and len(matches(a.frame,cycle))>1:
+                    raise ValueError(f'第 {i} 步费用条同显 {label(matches(a.frame,cycle))}，无法唯一确认。请调整时机，或在轴设置中允许同显时确认。')
         automatic=list(dict.fromkeys(a.name for a in steps if a.kind=='deploy' and a.path[0] is None))
         if automatic:summary+='\n部署时按名匹配：'+'、'.join(automatic)+'。无法唯一匹配时停止。'
         if any(a.kind=='pulse' for a in steps):

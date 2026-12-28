@@ -21,9 +21,17 @@
 
 ## 可选的外部费用尺
 
-每条轴可以在「轴设置」勾选「接入费用尺」，保存副本后写入 JSON 顶层 `"external_ruler": true`。默认关闭。启用后请同时运行 [ArknightsCostBarRuler](https://github.com/ZeroAd-06/ArknightsCostBarRuler/releases/tag/v2.3.2)，捕获相同的游戏窗口，选择正常回费和从 0 起算的显示模式。
+每条轴可以在「轴设置」勾选「接入费用尺」，保存副本后写入 JSON 顶层 `"external_ruler": true`。默认关闭。启用后请同时运行 [ArknightsCostBarRuler](https://github.com/ZeroAd-06/ArknightsCostBarRuler/releases/tag/v2.3.2)，捕获相同的游戏窗口，进关前选好与关卡匹配的校准档和从 0 起算的显示模式。只运行一份费用尺。
 
-例如 `16+13` 要求游戏显示 16 费，[本机接口](https://github.com/ZeroAd-06/ArknightsCostBarRuler/blob/v2.3.2/docs/API.md)报告循环帧 `currentFrame = 13`。切换开关不会转换旧轴，早期部分读数相差一格，空条仍可能两帧同显。连接中断时停止执行。详见[使用说明](使用说明.txt)。
+例如 `16+13` 要求游戏显示 16 费，[本机接口](https://github.com/ZeroAd-06/ArknightsCostBarRuler/blob/v2.3.2/docs/API.md)报告循环帧 `currentFrame = 13`。切换开关不会转换旧轴，早期部分读数相差一格，空条仍可能多帧同显。连接中断时停止执行。详见[使用说明](使用说明.txt)。
+
+### 非 30 帧回费
+
+例如 12-17 磨难，关卡填 `12-17磨难` 或 `tough_12-15`。只填 `12-17` 对应标准难度。
+
+- 接入费用尺时，选好 90 帧档后重新进关。ArkAxis 直接读取当期帧数 `totalFramesInCycle`，无需手填周期。90 帧周期可用 0～89，91 帧周期还可用 90。空条可能连续 3～4 帧同显。
+- 使用画面识别时，配置 ArknightsGameData 后可读取关卡基础回费间隔和固定倍率。也可在「轴设置」填画面回费帧数，例如 `90`。画面格数与外部循环帧可能不同，请先在演习暂停时「读取游戏」核对。
+- 两种方式都支持 1 倍速下的选人子弹时间。费用封顶、停止自然回费或局内改变回费速度时，无法保证按费用计时。
 
 ## 按名字部署
 

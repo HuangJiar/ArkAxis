@@ -75,7 +75,7 @@ class CostBarTests(unittest.TestCase):
         self.assertEqual(a.tick,30)
         self.assertIn('31',hint(p,a))
         for bad in (dict(p,external_ruler=False),dict(p,external_ruler=1),
-                    dict(p,clock='time'),axis('25+31')):
+                    dict(p,clock='time'),axis('25+181')):
             with self.assertRaises(ValueError):compile_live(bad)
         with self.assertRaisesRegex(ValueError,'循环帧'):bridge.export_plan(p)
 
@@ -97,7 +97,7 @@ class CostBarTests(unittest.TestCase):
                      snapshot(isRunning=False),snapshot(costIsNegative=True),snapshot()]:
             meter.latest=Mock(side_effect=[data,data,CostBarError('采集未更新')])
             with self.assertRaises(CostBarError):meter.read(Hud(16,12,True,1),SHAPE)
-        for data in [snapshot(tick=None),snapshot(period=60),snapshot(tick=30),snapshot(timingDebug=None)]:
+        for data in [snapshot(tick=None),snapshot(period=0),snapshot(tick=30),snapshot(timingDebug=None)]:
             with self.assertRaises(CostBarError):Sample.parse(data)
 
     def test_failure_before_start(self):
