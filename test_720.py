@@ -28,6 +28,31 @@ class SmallScreen(unittest.TestCase):
         im[327:363,:180]=(120,65,30)
         self.assertFalse(selected(im))
 
+    def test_low_hp_label(self):
+        for offset in (4,230):
+            im=np.zeros((1080,1920,3),np.uint8)
+            # Bright pause control distinguishes selection from a drag dial.
+            im[55:95,1790:1830]=255
+            im[493:502,:553]=48
+            im[493:502,:offset]=(255,158,0)
+            im[502:535,offset:offset+140]=(255,158,0)
+            self.assertFalse(selected(im))
+            cv.putText(im,'10/1345',(offset+14,527),cv.FONT_HERSHEY_SIMPLEX,.8,(255,255,255),2)
+            for frame in (im,cv.resize(im,(1280,720),interpolation=cv.INTER_AREA)):
+                self.assertTrue(selected(frame))
+                self.assertFalse(pointing(frame))
+            im[493:502]=0
+            self.assertFalse(selected(im))
+
+    def test_low_hp_retreat_replay(self):
+        folder=ROOT/'local/20261228-190408-679616'
+        if not folder.exists():self.skipTest('需要本地演习记录')
+        for name,expected in [('release-1194.jpg',False),('09-stop.jpg',True)]:
+            src=cv.imread(str(folder/name))
+            for im in (src,cv.resize(src,(1280,720),interpolation=cv.INTER_AREA)):
+                self.assertEqual(selected(im),expected)
+                self.assertFalse(pointing(im))
+
     def test_bad_layout(self):
         io=Mock()
         im=np.zeros((720,1280,3),np.uint8)

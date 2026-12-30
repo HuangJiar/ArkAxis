@@ -7,7 +7,7 @@ import numpy as np
 import cv2 as cv
 from cards import locate,ready
 from hud import Reader,battle_pause_state
-from costbar import CostBar,StateMismatch
+from costbar import CostBar,CostBarError,StateMismatch
 from ruler import Ruler,label,Estimate,plan_cycle
 from cooldown import Cooldown
 from plan import compile_live,uses_cd,first_step, integer,DEPLOY_LEAD
@@ -29,6 +29,25 @@ def _dial_edges(im):
     signs=(dx*dy)[diagonal]
     return bool((signs>0).any() and (signs<0).any())
 
+def _low_hp_panel(im):
+    # The HP label slides with the fill. At low HP the right side of
+    # the track is empty, but the cyan label with white digits remains.
+    h,w=im.shape[:2]
+    track=im[round(.458*h):round(.462*h),round(.17*w):round(.282*w)]
+    if not track.size:return False
+    gray=cv.inRange(track,(28,28,28),(70,70,70))
+    if cv.countNonZero(gray)<.85*gray.size:return False
+    band=im[round(.468*h):round(.493*h),:round(.24*w)]
+    cyan=cv.inRange(band,(185,110,0),(255,210,90))
+    digits=cv.inRange(band,(180,175,150),(255,255,255))
+    # Require both the background and text in the same label-width window.
+    width=round(.074*w)
+    def counts(mask):
+        sums=np.cumsum(np.count_nonzero(mask,axis=0))
+        return sums[width:]-sums[:-width]
+    area=width*len(band)
+    return bool(((counts(cyan)>.59*area)&(counts(digits)>.025*area)).any())
+
 def selected(im):
     h,w=im.shape[:2]
     a=im[int(.455*h):int(.505*h),:int(w*.29)]
@@ -42,6 +61,7 @@ def selected(im):
         rows=soft.mean(axis=1)>.78
         if 3<=rows.sum()<=9 and (rows[:-2]&rows[1:-1]&rows[2:]).any():
             if blue[:,:band.shape[1]][rows].mean(axis=1).max()>.52:return True
+    if _low_hp_panel(im):return True
     # The red cancel button can split the HP divider on left-side drops.
     # Require independent dial evidence before accepting a shorter divider.
     return bool((blue.mean(axis=1)>.48).any() and _dim_controls(im) and _dial_edges(im))
@@ -84,7 +104,7 @@ class Seeker:
         log('同步 '+self.state())
     def state(self):
         if isinstance(self.r,Cooldown):return f'再部署 CD{self.r.left/10:.1f} · {self.h.dp} 费'
-        source=f'外部费用尺（本周期 {self.h.external.period} 帧）' if self.meter else '费用尺'
+        source=f'外部费用尺（全局 {self.h.external.elapsed//30}s，本周期 {self.h.external.period} 帧）' if self.meter else '费用尺'
         if getattr(self.r,'fee_only',False) is True:
             return f'{source} {self.h.dp}+{self.h.tick}'+(' 可能同显' if len(self.r.frames)>1 else '')
         return ('估算 · 无法辨帧 ' if self.estimated else source+' ' if self.meter else '')+label(self.r.frames)+(' 同显' if len(self.r.frames)>1 else '')+f' · {self.h.dp}+{self.h.tick}'
@@ -558,7 +578,7 @@ def _execute_steps(io,plan,log,steps,meter):
     s=Seeker(io,plan,log,meter)
     if meter and s.h.external.calibrated:
         for i,a in enumerate(steps,first_step(plan)):
-            if a.dp is not None and a.pct is None and a.tick>s.r.cycle:
+            if (a.dp is not None or a.seconds is not None) and a.pct is None and a.tick>s.r.cycle:
                 raise CostBarError(f'第 {i} 步 {a.when} 超出当前费用尺校准范围（约 {s.r.cycle} 帧/费），尚未操作')
     resume=plan.get('_resume')
     if resume:

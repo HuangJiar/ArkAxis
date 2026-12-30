@@ -37,11 +37,17 @@ def loadfile(f):
 
 def pretty(t):
     if isinstance(t,int):return 'F'+str(t)
+    if 'seconds' in t:return f"{t['seconds']}s{t['tick']}"
     if 'cd' in t:return f"CD{t['cd']/10:.1f}"
     return str(t['dp'])+'+'+(str(t['pct'])+'%' if 'pct' in t else str(t.get('tick',0)))
 
 def parse(s):
     s=s.strip().upper()
+    if 'S' in s:
+        import re
+        match=re.fullmatch(r'([0-9]+)S([0-9]+)',s)
+        if not match:raise ValueError('费用尺全局秒数和循环刻度示例 13s28')
+        return dict(seconds=int(match[1]),tick=int(match[2]))
     if s.startswith('CD'):
         import re
         if not re.fullmatch(r'CD[0-9]{1,2}(?:[.][0-9])?',s):raise ValueError('再部署剩余秒数示例 CD59.1')
@@ -453,7 +459,7 @@ class Studio:
                 actions.insert(self.index,item)
             else:actions[self.index]=item
         self.dialog('空操作'+(' · 插在当前行之后' if add else ''),
-            [('时机  3+0 或 F120',pretty(a.get('at',dict(dp=3,tick=0)))),
+            [('时机  3+0 / F120 / 13s28',pretty(a.get('at',dict(dp=3,tick=0)))),
              ('选人提前量  0 自动，9～60',a.get('lead',self.plan.get('lead',0)))],apply,after=a)
     def slow_dialog(self,add=False):
         tile=None if add else self.plan['actions'][self.index].get('tile')
@@ -578,6 +584,7 @@ class Studio:
         if h and self.plan.get('clock')!='time':
             try:
                 clock=Ruler(self.plan,h)
+                if clock.external:text+=f'  ·  {h.external.elapsed//30}s{h.tick}'
                 if not clock.external:text+=f'  ·  {clock.cycle} 帧/费'
                 if clock.fee_only:return self.desc.config(text=text+'  ·  纯费用轴')
                 f=clock.frames
@@ -737,19 +744,19 @@ class Studio:
             else:self.plan['actions'][self.index]=b
         if target_tile is not None and target_kind=='deploy':
             self.dialog(f'部署到 ({x}, {y})',[
-                ('时机  F120 或 16+6',pretty(a['at'])),('选择卡片或输入名称，可留空','',options,True),
+                ('时机  F120 / 16+6 / 13s28',pretty(a['at'])),('选择卡片或输入名称，可留空','',options,True),
                 ('朝向（箱子选无）','右',list(FACES.values())),('部署费用  可留空','')],
                 lambda t,n,face,cost,hold:apply(t,'部署',n,str(x),str(y),face,cost,'0',hold),after=a,deploy_check=True)
             return
         if target_tile is not None or (not add and not a['name'] and a['op']!='deploy'):
             self.dialog('按格位操作',[
-                ('时机  F120 或 16+6',pretty(a['at'])),('动作',OPS[a['op']],['技能','撤退']),
+                ('时机  F120 / 16+6 / 13s28',pretty(a['at'])),('动作',OPS[a['op']],['技能','撤退']),
                 ('列 x  从左起 0',x),('行 y  从上起 0',y),
                 ('选人提前量  0 自动，9～60',a.get('lead',self.plan.get('lead',0)))],
                 lambda t,op,x,y,lead,hold:apply(t,op,'',x,y,'无','',lead,hold),after=a)
             return
         self.dialog('添加操作' if add else '编辑操作',[
-            ('时机  F120 或 16+6 或 16+20%',pretty(a['at'])),('动作',OPS[a['op']],list(OPS.values())),
+            ('时机  F120 / 16+6 / 13s28 或 16+20%',pretty(a['at'])),('动作',OPS[a['op']],list(OPS.values())),
             ('选择卡片或输入名称，可留空',a['name'],options,True),('列 x  新部署留空可点地图' if add else '列 x  从左起 0',x),('行 y  从上起 0',y),('朝向（箱子选无）',FACES[a['face']],list(FACES.values())),
             ('部署费用  可留空',a.get('cost','')),('选人提前量  0 自动，9～60',a.get('lead',self.plan.get('lead',0)))],apply,after=a,deploy_check=True)
     def new(self):

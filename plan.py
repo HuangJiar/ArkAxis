@@ -95,6 +95,7 @@ class Action:
     cd:int|None=None
     skip_deploy_check:bool=False
     pct:float|None=None
+    seconds:int|None=None
 
     def tick_for(self,period):
         return self.tick if self.pct is None else round(self.pct*(period-1)/100)
@@ -114,6 +115,7 @@ class Action:
         if self.kind=='pulse':return '立即'
         if self.cd is not None:return f'CD{self.cd/10:.1f}'
         if self.kind=='slow_point':return '从下步起'
+        if self.seconds is not None:return f'{self.seconds}s{self.tick}'
         if self.pct is not None:return f'{self.dp} 费 + {self.pct:g}%'
         return f'F{self.frame}' if self.dp is None else f'{self.dp} 费 + {self.tick}'
     def distance(self,frame,hud,cycle):
@@ -277,8 +279,15 @@ def compile_plan(plan, require=True, *, allow_names=False):
             if not isinstance(name,str):raise ValueError('干员名应为文本')
             if not name.strip():name=''
             if kind not in ('deploy','skill','retreat','wait'):raise ValueError('未知动作')
-            cd=pct=None
-            if isinstance(when,dict) and 'cd' in when:
+            cd=pct=seconds=None
+            if isinstance(when,dict) and 'seconds' in when:
+                if not plan.get('external_ruler') or speed=='time':
+                    raise ValueError('全局秒数时机需要勾选「接入费用尺」并使用费用尺计时')
+                if set(when)!={'seconds','tick'}:raise ValueError('全局秒数仅搭配循环刻度，如 13s28')
+                seconds=integer(when['seconds'],0,99999)
+                tick=integer(when['tick'],0,MAX_CYCLE)
+                frame=dp=None
+            elif isinstance(when,dict) and 'cd' in when:
                 if set(when)!={'cd'} or speed=='time':raise ValueError('再部署计时请单独使用 CD 秒数，不能估时')
                 cd=integer(when['cd'],1,999)
                 frame=dp=None
@@ -359,7 +368,7 @@ def compile_plan(plan, require=True, *, allow_names=False):
             if speed=='time' and (hold or single or after or step_after):
                 raise ValueError('保持子弹时间和逐帧过时间需要费用尺模式')
             steps.append(Action(name,kind,tuple(tile),face,frame,dp,tick,lead,path,cost,early,
-                                slow_tile,slow_point,hold,after,single,step_after,cd,skip_deploy_check=skip,pct=pct))
+                                slow_tile,slow_point,hold,after,single,step_after,cd,skip_deploy_check=skip,pct=pct,seconds=seconds))
             hold,single=after,step_after
         except (ValueError,KeyError,TypeError) as exc:
             raise ValueError(f'第 {idx} 步：{exc}') from exc

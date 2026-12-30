@@ -26,7 +26,7 @@ def import_plan(plan):
 def export_plan(plan):
     plan=import_plan(plan)
     steps=compile_plan(plan,require=False)
-    if plan.get('external_ruler') and any(a.dp is not None for a in steps):
+    if plan.get('external_ruler') and any(a.dp is not None or a.seconds is not None for a in steps):
         raise ValueError('ArkLab 使用画面格数，不能直接预演外部费用尺循环帧。请先将费用时机换成逻辑帧。')
     if plan.get('sync')=='relative':
         raise ValueError('相对轴不能直接当成关卡绝对帧。请先在轴设置改为开局同步并换算帧。')

@@ -51,7 +51,7 @@ def hint(plan,step):
     if step.kind=='pulse':return ''
     if step.cd is not None:return '再部署倒计时，约 3 帧同显'
     cycle=validate_recovery(plan)
-    if step.dp is not None:
+    if step.dp is not None or step.seconds is not None:
         if step.pct is not None:return '按费用尺当期帧数换算'
         hidden=recovery(cycle).empty_span()
         if step.tick==0:return f'空条可能有 {hidden} 帧同显' if hidden>1 else ''
@@ -165,6 +165,22 @@ class Ruler:
         self.h=h
 
     def distance(self,a):
+        if a.seconds is not None:
+            sample=self.h.external
+            now=sample.elapsed
+            start=a.seconds*30
+            end=start+30
+            if start<=now<end and sample.tick==a.tick:return 0
+            # The current cycle origin is known even when the global timer
+            # has been adjusted. Only forecast beyond it for approach speed.
+            origin=now-sample.tick
+            target=origin+a.tick
+            if a.tick<sample.period and max(start,now)<target<end:
+                return target-now
+            following=origin+sample.period+a.tick
+            if following>=end:
+                raise CostBarError(f'{a.when} 已错过或该秒内无此刻度，当前费用尺 {now//30}s{sample.tick}，未确认')
+            return max(start,following)-now
         if a.dp is None:
             if a.frame in self.frames:return 0
             return a.frame-self.frames[-1]

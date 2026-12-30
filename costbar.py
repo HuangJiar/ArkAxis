@@ -127,6 +127,24 @@ class CostBar:
             raise CostBarError('费用尺连接中断或消息无效') from exc
         return newest
 
+    def check_capture(self):
+        # A leftover process can serve a cached handshake after its overlay
+        # has closed. Capture IDs advance even on the squad screen.
+        deadline=time.monotonic()+1
+        first=self.initial.get('frameId')
+        while time.monotonic()<deadline:
+            try:
+                data=self.latest(deadline)
+            except CostBarError as exc:
+                if not isinstance(exc.__cause__,TimeoutError):raise
+                break
+            fid=data.get('frameId')
+            if type(fid) is int:
+                if type(first) is int and fid>first:
+                    return data
+                first=fid
+        raise CostBarError('费用尺 2606 接口采集未更新，尚未操作。请检查游戏捕获，若有残留进程请退出所有 ruler-app.exe 后只启动一份费用尺')
+
     def read(self,hud,shape,*,confirmed_selection=False):
         # A paused capture must be newer than the start of this read. The
         # previous paused frame may predate a complete W, T or R operation.

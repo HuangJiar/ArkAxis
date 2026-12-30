@@ -100,6 +100,54 @@ class CostBarTests(unittest.TestCase):
         for data in [snapshot(tick=None),snapshot(period=0),snapshot(tick=30),snapshot(timingDebug=None)]:
             with self.assertRaises(CostBarError):Sample.parse(data)
 
+    def test_seconds_and_cycle_tick(self):
+        p=axis('13S28','13s28','9+28')
+        a,b,c=compile_live(resume_plan(p,0))
+        self.assertEqual(studio.pretty(p['actions'][0][0]),a.when)
+        self.assertEqual(a.when,'13s28')
+        clock=Ruler(p,reading(7,27,417))
+        self.assertEqual(clock.distance(a),1)
+        clock.observe(reading(9,28,418))
+        for step in (a,b,c):self.assertEqual(clock.distance(step),0)
+        clock.observe(reading(9,29,419))
+        with self.assertRaises(CostBarError):clock.distance(a)
+        with self.assertRaises(ValueError):bridge.export_plan(p)
+        with self.assertRaisesRegex(ValueError,'接入费用尺'):
+            compile_live(dict(p,external_ruler=False))
+
+    def test_seconds_uses_live_origin(self):
+        p=axis('13s28','13s58','14s60')
+        a,b,c=compile_live(p)
+        def clock(tick,elapsed):
+            return Ruler(p,Hud(7,tick,True,1,Sample.parse(snapshot(tick,7,elapsed,90))))
+        r=clock(28,388)
+        with self.assertRaises(CostBarError):r.distance(a)
+        self.assertEqual(r.distance(b),30)
+        self.assertEqual(clock(58,418).distance(b),0)
+        self.assertEqual(clock(60,420).distance(c),0)
+        self.assertEqual(clock(27,400).distance(a),1)
+        self.assertEqual(clock(28,401).distance(a),0)
+        self.assertEqual(clock(89,389).distance(a),29)
+
+    def test_squad_capture_updates_without_battle(self):
+        bar=CostBar()
+        bar.initial=dict(frameId=11,isRunning=False)
+        fresh=dict(frameId=12,isRunning=False)
+        bar.latest=Mock(side_effect=[bar.initial,fresh])
+        self.assertEqual(bar.check_capture(),fresh)
+
+    def test_stale_listener_before_start(self):
+        io=Mock()
+        cached=dict(frameId=208209,isRunning=False)
+        error=CostBarError('采集未更新')
+        error.__cause__=TimeoutError()
+        with patch('costbar.socket.create_connection'),patch.object(
+                CostBar,'latest',side_effect=[cached,cached,error]):
+            with self.assertRaisesRegex(CostBarError,'ruler-app.exe'):
+                prepare_battle(io,axis('16+13'),Log())
+        io.begin_action.assert_not_called()
+        io.send.assert_not_called()
+
     def test_failure_before_start(self):
         io=Mock()
         with patch('costbar.socket.create_connection',side_effect=ConnectionRefusedError):

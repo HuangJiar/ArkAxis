@@ -86,7 +86,8 @@ def prepare_battle(io,plan,log):
         # Check the API before clicking Start. The stream for play opens
         # after the loading screen, with no old lobby snapshots queued.
         with costbar.CostBar() as meter:
-            profile=next((p.get('totalFrames') for p in meter.initial.get('profiles',[]) if p.get('isActive')),None)
+            fresh=meter.check_capture()
+            profile=next((p.get('totalFrames') for p in fresh.get('profiles',[]) if p.get('isActive')),None)
             log(f"接入外部费用尺 {meter.initial.get('appVersion','')} · 校准 {profile or '未知'} · 循环帧从 0 起算")
             if cycle!=30 and profile and profile.endswith('f') and profile[:-1].isdigit() and int(profile[:-1])!=cycle:
                 raise costbar.CostBarError(f'关卡预计 {cycle} 帧/费，接口校准为 {profile}。请核对校准档及是否有多份费用尺占用 2606 端口，尚未操作')
