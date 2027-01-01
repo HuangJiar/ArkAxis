@@ -165,10 +165,18 @@ class CostBar:
                 if isinstance(exc.__cause__,TimeoutError):raise CostBarError('费用尺'+reason) from exc
                 raise
             fid=data.get('frameId')
-            if data.get('isRunning') is not True or data.get('battleState')=='not_in_battle':
+            state=data.get('battleState')
+            if data.get('cursorBlocked'):
+                reason='检测到鼠标遮挡费用区，请移开鼠标'
+            elif data.get('costIsNegative'):
+                reason='检测到负费用，无法确认刻度'
+            elif not state or state=='not_in_battle':
                 reason='尚未捕获战斗，请检查费用尺的窗口和采集状态'
-            elif data.get('cursorBlocked') or data.get('costIsNegative'):
-                reason='费用区被遮挡或费用为负'
+            elif data.get('isRunning') is not True:
+                width=data.get('rawPixelWidth')
+                reason=(f'已识别战斗状态 {state}，但循环刻度冻结（采集编号 {fid}，'
+                        f'条宽 {width if width is not None else "不可读"}，累计 {data.get("totalElapsedFrames")} 帧）。'
+                        '请核对费用尺全局时间和刻度后再续打')
             elif (data.get('captureHeight'),data.get('captureWidth'))!=shape[:2]:
                 raise CostBarError('费用尺与游戏客户区尺寸不同，请核对捕获窗口')
             elif data.get('battleState') not in states:

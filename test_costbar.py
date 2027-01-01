@@ -32,9 +32,9 @@ def snapshot(tick=13,frame_id=91,elapsed=43,period=30,acc=0,**extra):
     return dict(data,**extra)
 
 
-def reading(dp,tick,elapsed,period=30,acc=0):
+def reading(dp,tick,elapsed,period=30,acc=0,paused=True):
     s=Sample.parse(snapshot(tick,elapsed+1,elapsed,period,acc))
-    return Hud(dp,tick,True,1,s)
+    return Hud(dp,tick,paused,1,s)
 
 
 class CostBarTests(unittest.TestCase):
@@ -99,6 +99,104 @@ class CostBarTests(unittest.TestCase):
             with self.assertRaises(CostBarError):meter.read(Hud(16,12,True,1),SHAPE)
         for data in [snapshot(tick=None),snapshot(period=0),snapshot(tick=30),snapshot(timingDebug=None)]:
             with self.assertRaises(CostBarError):Sample.parse(data)
+
+    def test_frozen_meter_diagnostics(self):
+        bar=CostBar()
+        bar.last_id=None
+        for extra,reason in [({},'循环刻度冻结'),(dict(cursorBlocked=True),'鼠标遮挡'),
+                             (dict(battleState='not_in_battle'),'尚未捕获战斗'),
+                             (dict(costIsNegative=True),'负费用')]:
+            data=snapshot(None,163000,2023,90,isRunning=False,rawPixelWidth=0,**extra)
+            timeout=CostBarError('timeout')
+            timeout.__cause__=TimeoutError()
+            bar.latest=Mock(side_effect=[data,timeout])
+            with self.assertRaisesRegex(CostBarError,reason):
+                bar.read(Hud(8,0,True,1),SHAPE)
+
+    def test_paused_external_delay(self):
+        p=axis('5+0')
+        io=Mock()
+        io.grab.return_value=np.zeros(SHAPE,np.uint8)
+        meter=Mock()
+        meter.read.side_effect=[reading(5,0,270),reading(5,0,270),reading(5,0,300)]
+        with patch('effect.Reader.read',return_value=Hud(5,0,True,1)):
+            s=Seeker(io,p,Log(),meter)
+            s.resume_at=0
+            s.snapshot()
+            with self.assertRaises(CostBarError):s.snapshot()
+
+    def test_refund_inside_lead(self):
+        p=axis('8+30')
+        a=compile_live(p)[0]
+        s=Seeker.__new__(Seeker)
+        s.h=reading(7,22,1462,90)
+        s.r=Ruler(p,s.h)
+        s.estimated=False
+        s.deadline=s.last_change=float('inf')
+        s.log=Mock()
+        s.io=Mock()
+        s.select_paused=Mock()
+        def update(paused):
+            tick=25 if paused else 23
+            s.h=reading(8,tick,1440+tick,90,paused=paused)
+            s.r.observe(s.h)
+        s.toggle=Mock(side_effect=update)
+        s.aim(a)
+        s.select_paused.assert_called_once_with(a,5)
+        s.io.send.assert_not_called()
+
+    @patch('effect.time.sleep')
+    def test_zero_refund_retreat(self,_):
+        from effect import field_hp
+        folder=ROOT/'local/20261231-215434-164295'
+        if not folder.exists():self.skipTest('需要本地撤退截图')
+        import cv2 as cv
+        p=json.loads((folder/'plan.json').read_text('utf-8-sig'))
+        a=next(x for x in compile_live(p) if x.kind=='retreat' and x.name=='@卡片7')
+        before=cv.imread(str(folder/'13-before.jpg'))
+        after=cv.imread(str(folder/'13-after.jpg'))
+        self.assertTrue(field_hp(before,a.path[0]))
+        self.assertFalse(field_hp(after,a.path[0]))
+        s=Seeker.__new__(Seeker)
+        s.h=reading(7,4,1444,90)
+        s.r=Ruler(p,s.h)
+        s.retreat_hp=True
+        s.estimated=False
+        s.io=s.stroke=s.snapshot=Mock()
+        s.gestures=lambda _: [(0,0,0)]
+        s.log=Log()
+        s.data=[]
+        s.im=after
+        s.commit(13,a)
+        self.assertTrue(s.data[-1]['accepted'])
+        s.im=before
+        with self.assertRaisesRegex(RuntimeError,'生效证据不足'):s.commit(13,a)
+
+    @patch('effect.time.sleep')
+    def test_early_zero_refund_retreat(self,_):
+        import cv2 as cv
+        folder=ROOT/'local/20261231-222111-212407'
+        if not folder.exists():self.skipTest('需要提前选中磐蟹的截图')
+        p=json.loads((folder/'plan.json').read_text('utf-8-sig'))
+        a=next(x for x in compile_live(p) if x.kind=='retreat' and x.name=='@卡片7')
+        s=Seeker.__new__(Seeker)
+        s.plan=p
+        s.h=reading(7,3,1444,90)
+        s.r=Ruler(p,s.h)
+        s.retreat_hp=False
+        s.estimated=False
+        s.io=s.stroke=Mock()
+        s.gestures=lambda _: [(0,0,0)]
+        s.log=Log()
+        s.data=[]
+        s.im=cv.imread(str(folder/'11-select.jpg'))
+        s.snapshot=Mock()
+        with self.assertRaisesRegex(RuntimeError,'生效证据不足'):s.commit(11,a)
+        after=cv.imread(str(folder/'11-after.jpg'))
+        s.snapshot=lambda:setattr(s,'im',after)
+        s.commit(11,a)
+        self.assertTrue(s.data[-1]['accepted'])
+        self.assertIn('血条消失',s.data[-1]['evidence'])
 
     def test_seconds_and_cycle_tick(self):
         p=axis('13S28','13s28','9+28')

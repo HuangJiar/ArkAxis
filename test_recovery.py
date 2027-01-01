@@ -58,6 +58,29 @@ class RecoveryTests(unittest.TestCase):
             with self.assertRaisesRegex(CostBarError,'90 帧周期'):
                 r.distance(compile_live(axis('14+90'))[0])
 
+    @patch('effect.time.sleep')
+    def test_seconds_zero_panel_dismissal(self,_):
+        s=Seeker.__new__(Seeker)
+        s.plan=axis('18s0','17s0','18s1')
+        target,wrong_second,wrong_tick=compile_live(s.plan)
+        s.h=hud(11,541,0,90,6)
+        s.r=Ruler(s.plan,s.h)
+        self.assertGreater(len(s.r.frames),1)
+        self.assertEqual(s.r.distance(target),0)
+        self.assertFalse(s.acceptable_frame(target))
+        s.plan['allow_ambiguous']=True
+        self.assertTrue(s.acceptable_frame(target))
+        self.assertFalse(s.acceptable_frame(wrong_second))
+        self.assertFalse(s.acceptable_frame(wrong_tick))
+        s.im=np.zeros(SHAPE,np.uint8)
+        s.im[493:502,:553]=(255,158,0)
+        s.im[55:95,1790:1830]=255
+        s.log=Log()
+        s.snapshot=Mock()
+        s.afa_tap=Mock(side_effect=lambda *args,**kwargs:s.im.fill(0))
+        s.clear_slow_panel(target)
+        s.afa_tap.assert_called_once()
+
     def test_percentage_uses_live_period(self):
         p=axis('13+75%')
         a=compile_live(p)[0]
@@ -85,6 +108,28 @@ class RecoveryTests(unittest.TestCase):
         r.observe(Hud(14,3,True,1))
         self.assertEqual([r.distance(a) for a in compile_live(p)],[0,0])
         with self.assertRaises(ValueError):compile_live(dict(p,cycle=60,actions=axis('14+70')['actions']))
+
+    def test_dim_hand_hold(self):
+        for folder,name,dp,tick in [('20261231-233841-904917','30-stop.jpg',31,44),
+                                    ('20261231-234100-675586','32-stop.jpg',30,15)]:
+            path=ROOT/'local'/folder/name
+            if not path.exists():self.skipTest('需要底栏减速停止截图')
+            s=Seeker.__new__(Seeker)
+            s.io=Mock()
+            s.io.grab.return_value=cv2.imread(str(path))
+            s.reader=Reader(90)
+            s.reader.ignore_bar=True
+            s.r=None
+            s.meter=CostBar()
+            s.meter.last_id=None
+            s.meter.latest=Mock(return_value=data(3601+tick,tick,90,40,'deploying_operator'))
+            with self.assertRaises(StateMismatch):s.snapshot()
+            s.holding_hand=True
+            s.snapshot()
+            self.assertEqual((s.h.dp,s.h.tick,s.h.paused),(dp,tick,False))
+            s.io.grab.return_value[:120,1710:]=0
+            with self.assertRaises(StateMismatch):s.snapshot()
+            s.io.space.assert_not_called()
 
     def test_bullet_time_states(self):
         bar=CostBar()

@@ -94,6 +94,7 @@ class Action:
     step_after:bool=False
     cd:int|None=None
     skip_deploy_check:bool=False
+    skip_retreat_check:bool=False
     pct:float|None=None
     seconds:int|None=None
 
@@ -259,6 +260,9 @@ def compile_plan(plan, require=True, *, allow_names=False):
             kind=kind_alias.get(kind,kind)
             skip=opts.get('skip_deploy_check',False)
             if type(skip) is not bool:raise ValueError('skip_deploy_check 必须是布尔值')
+            skip_retreat=opts.get('skip_retreat_check',False)
+            if type(skip_retreat) is not bool:raise ValueError('skip_retreat_check 必须是布尔值')
+            if skip_retreat and kind!='retreat':raise ValueError('仅撤退操作可跳过撤退确认')
             if skip and kind!='deploy':raise ValueError('仅部署操作可删除部署确认')
             if kind=='pulse':
                 if 'at' in opts or speed=='time':raise ValueError('过1帧无需时机，不能使用估时模式')
@@ -368,7 +372,7 @@ def compile_plan(plan, require=True, *, allow_names=False):
             if speed=='time' and (hold or single or after or step_after):
                 raise ValueError('保持子弹时间和逐帧过时间需要费用尺模式')
             steps.append(Action(name,kind,tuple(tile),face,frame,dp,tick,lead,path,cost,early,
-                                slow_tile,slow_point,hold,after,single,step_after,cd,skip_deploy_check=skip,pct=pct,seconds=seconds))
+                                slow_tile,slow_point,hold,after,single,step_after,cd,skip_deploy_check=skip,skip_retreat_check=skip_retreat,pct=pct,seconds=seconds))
             hold,single=after,step_after
         except (ValueError,KeyError,TypeError) as exc:
             raise ValueError(f'第 {idx} 步：{exc}') from exc

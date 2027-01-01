@@ -10,7 +10,7 @@ from hud import Reader,battle_pause_state
 from costbar import CostBar,CostBarError,StateMismatch
 from ruler import Ruler,label,Estimate,plan_cycle
 from cooldown import Cooldown
-from plan import compile_live,uses_cd,first_step, integer,DEPLOY_LEAD
+from plan import level,project,compile_live,uses_cd,first_step, integer,DEPLOY_LEAD
 
 def _dim_controls(im,percentile=90):
     h,w=im.shape[:2]
@@ -72,8 +72,26 @@ def pointing(im,*,after_drag=False):
     # A white diamond edge may cross the dimmed controls on top-right drops.
     return after_drag and _dim_controls(im,85) and _dial_edges(im)
 
+def field_hp(im,point,*,side=False):
+    # A paused friendly HP bar is a thin cyan strip below the tile centre.
+    if im is None:return False
+    h,w=im.shape[:2]
+    x,y=point
+    # After selection the camera tilts and the bar crosses the projected tile.
+    low,high=(-.024,.024) if side else (.040,.071)
+    band=im[round((y+low)*h):round((y+high)*h),round((x-.038)*w):round((x+.038)*w)]
+    if not band.size:return False
+    b,g,r=cv.split(band.astype(np.int16))
+    mask=(b>75)&(b-r>32)&(g-r>16)&(b>g)
+    for left,top,width,height,area in cv.connectedComponentsWithStats(mask.astype(np.uint8))[2][1:]:
+        if (.013*w<=width and .002*h<=height<=.011*h and
+                width>=4*height and left<.019*w and area>(.45 if side else .65)*width*height):
+            return True
+    return False
+
 class Seeker:
     meter=None
+    holding_hand=False
 
     def __init__(self,io,plan,log,meter=None):
         from runner import stroke,gestures
@@ -123,7 +141,10 @@ class Seeker:
             if h:
                 if self.meter:
                     try:
-                        confirmed=selected(im) and not pointing(im) and battle_pause_state(im)==h.paused
+                        # Holding a card inside the hand dims the pause button
+                        # just like a direction dial. No tile has been targeted.
+                        confirmed=(selected(im) and battle_pause_state(im)==h.paused
+                                   and (self.holding_hand or not pointing(im)))
                         h=self.meter.read(h,im.shape,confirmed_selection=confirmed)
                     except StateMismatch:
                         if attempt==2:raise
@@ -131,7 +152,10 @@ class Seeker:
                 if self.r:
                     # The first grab after resuming or pulsing can also miss a full cycle.
                     since=getattr(self,'resume_at',None) if self.h.paused else self.last_read
-                    if not self.estimated and since is not None and time.monotonic()-since>.47:
+                    # External samples carry an elapsed counter. Sample.advance
+                    # checks it even across wraps; a slow W need not lose sync.
+                    if (not self.estimated and since is not None and time.monotonic()-since>.47
+                            and not (self.meter and self.h.paused and h.paused)):
                         raise RuntimeError('运行时采样中断，无法排除费用条整圈丢帧')
                     if isinstance(self.r,Cooldown):
                         old=self.r.left
@@ -168,13 +192,18 @@ class Seeker:
 
     def approach(self,a,threshold):
         if self.r.distance(a)<=threshold:return
+        previous=self.h
         self.toggle(False)
         while self.r.distance(a)>threshold:
+            previous=self.h
             self.snapshot()
             if self.h.paused:raise RuntimeError('意外暂停')
             if time.monotonic()>self.deadline or (not self.estimated and time.monotonic()-self.last_change>2):
                 self.toggle(True)
                 raise RuntimeError('等候超时或费用条停滞')
+        # A DP change without a wrap means the normal lead may be lost.
+        return (a.dp is not None and previous.dp!=self.h.dp and self.h.tick>=previous.tick
+                and self.r.distance(a)<threshold)
     def step(self,slow,remaining,*,single=False):
         # A pulse can advance zero or more than one frame. Always re-read it.
         if not self.h.paused:raise RuntimeError('逐步逼近需要暂停')
@@ -291,7 +320,18 @@ class Seeker:
         self.toggle(True)
         self.log(f'子弹时间 {elapsed:.3f} 秒推进 {count} 帧，发出暂停时 {observed[0]}+{observed[1]}，暂停后 '+self.state())
     def approach_slow(self,a):
-        self.approach(a,a.slow_lead)
+        jumped=self.approach(a,a.slow_lead)
+        # A skill refund can put us inside the lead window in one sample.
+        # Pause before the hand drag consumes the remaining frames.
+        if jumped is True:
+            self.toggle(True)
+            gap=self.r.distance(a)
+            self.log(f'费用突变或接近目标，先暂停，剩余 {gap} 帧 '+self.state())
+            if gap<0:raise RuntimeError(f'错过目标 {a.when}，保持暂停')
+            if gap>0:
+                self.select_paused(a,gap)
+                return a.kind!='deploy'
+            return False
         point=a.slow_point
         self.log(f'子弹时间选点 {a.slow_label} ({point[0]:.4f}, {point[1]:.4f}) 提前量 {a.slow_lead}，实际剩余 {self.r.distance(a)} 帧 '+self.state())
         self.toggle(False)
@@ -311,6 +351,7 @@ class Seeker:
                 self.io.send('down',point)
                 time.sleep(.045)
                 self.io.send('move',(point[0],.855))
+                self.holding_hand=True
                 time.sleep(.085)
                 self.snapshot()
                 self.log.save(f'hold-{self.r.frames[-1]}',self.im)
@@ -323,6 +364,7 @@ class Seeker:
                 self.io.send('move',point)
                 if not retry:time.sleep(.05)
             finally:
+                self.holding_hand=False
                 self.io.release()
             if retry:
                 time.sleep(.08)
@@ -346,6 +388,8 @@ class Seeker:
                 raise RuntimeError('未确认子弹时间面板，停止过帧')
             self.reach(a,True)
             before=self.r.frames,self.h.dp,self.h.tick
+        if self.r.distance(a)<0:
+            raise RuntimeError(f'错过目标 {a.when}，当前 {self.state()}，保持暂停')
         if selected(self.im):self.clear_slow_panel(a)
         self.log.save(f'release-{self.r.frames[-1]}',self.im)
         if not self.h.paused or selected(self.im) or pointing(self.im):
@@ -353,9 +397,12 @@ class Seeker:
         if before!=(self.r.frames,self.h.dp,self.h.tick):
             raise RuntimeError('退出子弹时间时帧或费用改变，未确认')
     def acceptable_frame(self,a):
-        return len(self.r.frames)==1 or (
-            self.plan.get('allow_ambiguous',False) and a.dp is not None and
-            a.tick_for(self.r.period)==0 and self.h.dp==a.dp and self.h.tick==0 and len(self.r.frames)>1)
+        if len(self.r.frames)==1:return True
+        if not self.plan.get('allow_ambiguous',False) or self.h.tick!=0:return False
+        if a.seconds is not None:
+            sample=self.h.external
+            return sample is not None and sample.elapsed//30==a.seconds and a.tick==0
+        return a.dp is not None and self.h.dp==a.dp and a.tick_for(self.r.period)==0
 
     def clear_slow_panel(self,a):
         if not self.h.paused or pointing(self.im) or (a is not None and (self.r.distance(a)!=0 or not self.acceptable_frame(a))):
@@ -420,6 +467,8 @@ class Seeker:
         if (gap==0 and not self.acceptable_frame(a)) or not self.h.paused or selected(self.im):
             raise RuntimeError('同帧选人需要已确认时机、已暂停且未打开面板')
         point=a.slow_point if a.kind in ('deploy','wait') else a.path[0]
+        if a.kind=='retreat' and not a.skip_retreat_check:
+            self.retreat_hp=field_hp(self.im,point)
         self.afa_tap(point,'同帧选人' if gap==0 else f'提前 {gap} 帧暂停选人')
         if self.r.distance(a)!=gap:raise RuntimeError('暂停选人期间目标间隔变化，未确认')
         if not selected(self.im) or pointing(self.im):
@@ -469,6 +518,7 @@ class Seeker:
     def aim(self,a):
         # A direction dial cannot be paused once opened while running.
         # Move into range first, then perform BOTH drags under pause.
+        self.retreat_hp=False
         gap=None if self.estimated else self.r.distance(a)
         falling=a.dp is not None and self.h.dp>a.dp
         if falling:self.log(f'当前 {self.h.dp} 费，等待回落到 {a.when}')
@@ -480,7 +530,7 @@ class Seeker:
             self.select_paused(a,gap)
             if a.kind!='deploy':return
             slowed=True
-        elif slowed:self.approach_slow(a)
+        elif slowed and self.approach_slow(a):return
         if a.kind=='wait':
             self.reach(a,False)
             return
@@ -521,9 +571,10 @@ class Seeker:
         if not self.h.paused:raise RuntimeError('禁止在运行中提交')
         self.log.save(f'{i:02}-select',self.im)
         pre=self.h
+        selection=self.im
         frames=list(self.r.frames)
         self.log(f'#{i} {a.kind} {a.target} 目标 {a.when}，暂停确认 '+self.state())
-        skip=a.kind=='deploy' and a.skip_deploy_check
+        skip=(a.kind=='deploy' and a.skip_deploy_check) or (a.kind=='retreat' and a.skip_retreat_check)
         if a.kind!='wait':
             self.stroke(self.io,*self.gestures(a)[-1][:3])
             # Still refresh the HUD for the next action after the hand settles.
@@ -541,13 +592,22 @@ class Seeker:
             evidence='空操作，保持暂停'
         elif skip:
             ok=True
-            evidence=f'已跳过部署确认，未核实部署结果（费用 {pre.dp} → {self.h.dp}）'
+            action='部署' if a.kind=='deploy' else '撤退'
+            evidence=f'已跳过{action}确认，未核实{action}结果（费用 {pre.dp} → {self.h.dp}）'
         elif a.kind=='deploy':
             ok=pre.dp>self.h.dp and (a.cost is None or pre.dp-self.h.dp==a.cost)
             evidence=f'扣费 {pre.dp-self.h.dp}'
         elif a.kind=='retreat':
             ok=self.h.dp>pre.dp
             evidence=f'返费 {self.h.dp-pre.dp}'
+            if self.h.dp==pre.dp and not selected(self.im) and not field_hp(self.im,a.path[0]):
+                ok=getattr(self,'retreat_hp',False)
+                # Damage may occur after early selection. Check the last
+                # paused frame using the tilted camera only for zero refunds.
+                if not ok and selected(selection) and not pointing(selection):
+                    point=project(level(self.plan['stage']),*a.tile,True)
+                    ok=field_hp(selection,point,side=True)
+                if ok:evidence='返费 0，选人面板关闭且目标格血条消失'
         else:
             ok=not selected(self.im)
             evidence='技能面板关闭，内部结算帧未独立验证' if ok else '技能面板仍打开'
@@ -560,7 +620,9 @@ class Seeker:
         if self.meter:
             record.update(external_ruler=True,ruler_frame_id=pre.external.frame_id,
                           ruler_period=pre.external.period)
-        if skip:record.update(skip_deploy_check=True,confirmation=None)
+        if skip:
+            record[f'skip_{a.kind}_check']=True
+            record['confirmation']=None
         if a.cd is not None:record.update(observed_cd=self.r.left,ambiguous=True)
         self.data.append(record)
         if hasattr(self.log,'path'):

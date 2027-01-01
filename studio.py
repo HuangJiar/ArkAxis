@@ -243,7 +243,7 @@ class Studio:
                 self.tree.insert('','end',iid=str(i),values=(i+1,'立即','过1帧','T × 1','',''))
                 continue
             warning=self.warning(i)
-            self.tree.insert('','end',iid=str(i),tags=('uncertain',) if warning else (),values=(i+1,('△ ' if warning else '')+pretty(a['at']),('部署·不确认' if a.get('skip_deploy_check') else OPS.get(a['op'],a['op']))+(' · 后逐帧' if a.get('step_after') else ' · 后减速' if a.get('slow_after') else ''),a['name'],','.join(map(str,tile)),FACES.get(a['face']) if a['op']=='deploy' else ''))
+            self.tree.insert('','end',iid=str(i),tags=('uncertain',) if warning else (),values=(i+1,('△ ' if warning else '')+pretty(a['at']),('部署·不确认' if a.get('skip_deploy_check') else '撤退·不确认' if a.get('skip_retreat_check') else OPS.get(a['op'],a['op']))+(' · 后逐帧' if a.get('step_after') else ' · 后减速' if a.get('slow_after') else ''),a['name'],','.join(map(str,tile)),FACES.get(a['face']) if a['op']=='deploy' else ''))
         self.index=max(0,min(self.index,len(self.plan['actions'])-1))
         if self.plan['actions']:
             self.tree.selection_set(str(self.index));self.tree.see(str(self.index))
@@ -301,6 +301,7 @@ class Studio:
         warning=self.warning(self.index)
         if warning:msg+='\n△ '+warning
         if s.kind=='deploy':
+            if s.skip_retreat_check:msg+='\n已跳过撤退确认 · 未返费也会继续'
             if s.skip_deploy_check:msg+='\n已删除部署确认 · 未扣费也会继续'
             dx,dy={'R':(1,0),'L':(-1,0),'U':(0,-1),'D':(0,1),'N':(0,0)}[s.face]
             c.create_line(a,b,a+r*2.5*dx,b+r*2.5*dy,arrow='last',width=3,fill='#ffd765')
@@ -664,6 +665,17 @@ class Studio:
                     else:check.grid_remove()
                 action_var.trace_add('write',update_check)
                 update_check()
+        retreat_check=after is not None and action_var is not None
+        if retreat_check:
+            skip_retreat=tk.BooleanVar(w,value=after.get('skip_retreat_check',False))
+            retreat_box=ttk.Checkbutton(w,text='跳过撤退确认',variable=skip_retreat)
+            retreat_box.grid(row=row,column=0,sticky='w',padx=self.px(14),pady=self.px(4))
+            row+=1
+            def update_retreat(*_):
+                if action_var.get()=='撤退':retreat_box.grid()
+                else:retreat_box.grid_remove()
+            action_var.trace_add('write',update_retreat)
+            update_retreat()
         if after is not None:
             mode=tk.StringVar(w,value='step' if after.get('step_after') else 'slow' if after.get('slow_after') else '')
             ttk.Label(w,text='此操作后：').grid(row=row,column=0,sticky='w',padx=self.px(14))
@@ -676,6 +688,8 @@ class Studio:
                 flags=dict(slow_after=mode.get()=='slow',step_after=mode.get()=='step')
                 if deploy_check and skip.get() and (action_var is None or action_var.get()=='部署'):
                     flags['skip_deploy_check']=True
+                if retreat_check and action_var.get()=='撤退' and skip_retreat.get():
+                    flags['skip_retreat_check']=True
                 args.append(flags)
             try:apply(*args)
             except Exception as ex:messagebox.showerror('请检查',str(ex),parent=w);return
@@ -712,6 +726,7 @@ class Studio:
                 n=next(f'@卡片{i}' for i in range(1,len(used)+2) if f'@卡片{i}' not in used)
             b=copy.deepcopy(a)
             b.pop('skip_deploy_check',None)
+            b.pop('skip_retreat_check',None)
             b.update(at=parse(t),op=kind_alias[op],name=n,lead=int(lead),**hold)
             if x or y:b['tile']=[int(x),int(y)]
             elif op=='部署' and add:
@@ -890,7 +905,7 @@ class Studio:
         if automatic:summary+='\n部署时按名匹配：'+'、'.join(automatic)+'。无法唯一匹配时停止。'
         if any(a.kind=='pulse' for a in steps):
             summary+='\n过1帧只按一次 T，不能保证恰好推进一帧。'
-            if not plan.get('allow_ambiguous',False) and any(a.dp is not None and a.tick==0 for a in steps):
+            if not plan.get('allow_ambiguous',False) and any((a.dp is not None or a.seconds is not None) and a.tick==0 for a in steps):
                 summary+='\n当前未允许同显，0 格同显时会停止。可在轴设置中开启。'
         if not messagebox.askokcancel('核对执行计划',f'{plan["stage"]}   {len(steps)} 步'+
           '\n'+summary+

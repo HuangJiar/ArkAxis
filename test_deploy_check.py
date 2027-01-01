@@ -81,6 +81,40 @@ class DeploymentCheck(unittest.TestCase):
         self.assertTrue(s.data[0]['accepted'])
         self.assertFalse(s.data[0]['verified'])
 
+    @patch('effect.time.sleep')
+    def test_skip_retreat(self,_):
+        from runner import gestures
+        p=fixture()
+        item=dict(at=dict(dp=8,tick=0),op='retreat',tile=[5,6])
+        p['actions']=[item]
+        self.assertFalse(compile_live(p)[0].skip_retreat_check)
+        item['skip_retreat_check']='false'
+        with self.assertRaisesRegex(ValueError,'布尔值'):compile_live(p)
+        with self.assertRaisesRegex(ValueError,'仅撤退'):compile_live(fixture(skip_retreat_check=True))
+        item['skip_retreat_check']=True
+        a=compile_live(p)[0]
+        for paused,tick in [(True,0),(True,1),(False,0)]:
+            s=Seeker.__new__(Seeker)
+            s.log=Log()
+            s.io=Mock()
+            s.im=None
+            s.stroke=Mock()
+            s.gestures=gestures
+            s.data=[]
+            s.estimated=False
+            s.r=Mock(frames=(60,),fee_only=False)
+            s.h=Hud(8,0,True,1.)
+            s.snapshot=Mock(side_effect=lambda:setattr(s,'h',Hud(8,tick,paused,1.)))
+            if paused and tick==0:
+                s.commit(16,a)
+                self.assertTrue(s.data[0]['skip_retreat_check'])
+                self.assertFalse(s.data[0]['verified'])
+                self.assertIsNone(s.data[0]['confirmation'])
+                self.assertIn('跳过撤退确认',s.data[0]['evidence'])
+            else:
+                with self.assertRaisesRegex(RuntimeError,'时间发生变化'):s.commit(16,a)
+            s.stroke.assert_called_once()
+
     def test_editor(self):
         import tkinter as tk
         from tkinter import ttk
@@ -119,3 +153,22 @@ class DeploymentCheck(unittest.TestCase):
         check.invoke()
         button.invoke()
         self.assertTrue(app.plan['actions'][1]['skip_deploy_check'])
+        def retreat_box(w):
+            return next(c for c in w.winfo_children() if isinstance(c,ttk.Checkbutton)
+                        and c.cget('text')=='跳过撤退确认')
+        app.edit(add=True,target_tile=(5,6),target_kind='retreat')
+        w=next(c for c in root.winfo_children() if isinstance(c,tk.Toplevel))
+        box=retreat_box(w)
+        self.assertTrue(box.grid_info())
+        self.assertFalse(box.instate(['selected']))
+        box.invoke()
+        next(c for c in w.winfo_children() if isinstance(c,ttk.Button)).invoke()
+        self.assertTrue(app.plan['actions'][-1]['skip_retreat_check'])
+        app.edit()
+        w=next(c for c in root.winfo_children() if isinstance(c,tk.Toplevel))
+        box=retreat_box(w)
+        self.assertTrue(box.instate(['selected']))
+        w.grid_slaves(row=1,column=1)[0].set('技能')
+        self.assertFalse(box.grid_info())
+        next(c for c in w.winfo_children() if isinstance(c,ttk.Button)).invoke()
+        self.assertNotIn('skip_retreat_check',app.plan['actions'][-1])
