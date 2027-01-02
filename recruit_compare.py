@@ -182,6 +182,7 @@ def report(path):
 
 if __name__ == "__main__":
     source = maa_root(maa_path()) / "resource" / "recruitment.json"
-    dest = ROOT / "data" / "公招核对.md"
+    dest = ROOT / "docs" / "reports" / "公招核对.md"
+    dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(report(source), encoding="utf8")
     print(dest)

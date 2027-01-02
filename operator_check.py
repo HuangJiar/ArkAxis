@@ -185,7 +185,7 @@ def report(engine):
         "",
         "头像测试用本地原模板合成底栏，每组至多 10 张，纵向位置在 8 个像素内变化。多候选表示正确干员仍在选项里，需要人工确认。这里的结果仅反映离线自检，游戏内特效、遮挡和界面缩放会影响识别。没有逐人实战，也未运行外部模拟器。",
         "",
-        "操作轴支持的干员和形态包含活动限定记录。公招仍使用 MAA 的招募池。详见[本地资料与授权](README.md)及 [PRTS 干员分类](https://prts.wiki/w/分类:干员)。",
+        "操作轴支持的干员和形态包含活动限定记录。公招仍使用 MAA 的招募池。详见[本地资料与授权](../../data/README.md)及 [PRTS 干员分类](https://prts.wiki/w/分类:干员)。",
         "",
         "## 按干员核对",
         "",
@@ -199,7 +199,8 @@ def report(engine):
         for item in (standard[name], small[name], native[name], badges[name]):
             line += f" {item['unique']} / {item['multiple']} |"
         lines.append(line)
-    path = ROOT / "data" / "全干员校验.md"
+    path = ROOT / "docs" / "reports" / "全干员校验.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".md.tmp")
     tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
     tmp.replace(path)
