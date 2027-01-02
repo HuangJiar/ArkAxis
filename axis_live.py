@@ -188,7 +188,7 @@ def old_editor_session(io, payload, targets, log, pressed):
     import portraits
 
     from axis_assist import inspect_entry
-    from battle_assist import Assistant, Controls
+    from arkdot.assist.controller import Assistant, Controls
 
     engine = SimpleNamespace(pc=pc, paths=paths, plan=plan, hud=hud, portraits=portraits)
     entry = inspect_entry(engine, plan.first_step(payload) == 1 and not payload.get("_resume"))

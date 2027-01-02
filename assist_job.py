@@ -8,7 +8,7 @@ from PySide6.QtCore import QThread, Signal
 import axis_live
 from arkdot.appdata import read_json, save_json
 from arkdot.assist.cursor import prompts
-from battle_assist import Assistant, Controls
+from arkdot.assist.controller import Assistant, Controls
 from arkdot.battle.replay import compile_replay
 
 

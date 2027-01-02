@@ -431,7 +431,7 @@ class Assistant(Replay):
         self.selected = before.mode.speed == 0.2
         self.scale = before.ui_scale
         if self.use_native:
-            from battle_native import NativePlay
+            from arkdot.assist.native import NativePlay
 
             self.native = NativePlay(self)
             if not before.mode.paused:
@@ -440,9 +440,7 @@ class Assistant(Replay):
             self.log("原生战斗控制 · 空格 / Esc 暂停 · E 技能 · Q 撤退")
 
         def same_view(a):
-            return (
-                stable(a) and a.mode.paused == before.mode.paused and (a.mode.speed == 0.2) == self.selected
-            )
+            return stable(a) and a.mode.paused == before.mode.paused and (a.mode.speed == 0.2) == self.selected
 
         if first.kind == "deploy" and self.pointer.uncover_bar():
             self.log("已移开遮挡底栏的光标，重新核对头像")
@@ -526,7 +524,7 @@ class Assistant(Replay):
 
     def execute_once(self):
         if self.nudging:
-            from battle_native import NativePlay
+            from arkdot.assist.native import NativePlay
 
             self.io.check(True)
             self.pointer = Pointer(self.io)
@@ -683,9 +681,7 @@ class Assistant(Replay):
         reading = read_hud(picture)
         if self.formation:
             if not reading:
-                self.draw(
-                    status="编队已核对 · F2 开始行动" if self.interactive else "编队已核对 · F8 开始行动"
-                )
+                self.draw(status="编队已核对 · F2 开始行动" if self.interactive else "编队已核对 · F8 开始行动")
                 return
             # The user entered the battle manually. Never reuse the start ticket.
             self.formation = None

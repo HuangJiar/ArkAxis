@@ -11,7 +11,7 @@ from arkdot import appdata
 import axis_live
 from assist_job import last_cursor
 from axis_assist import AssistDialog
-from battle_assist import Assistant, Controls
+from arkdot.assist.controller import Assistant, Controls
 from arkdot.battle.clock import Mode
 from arkdot.battle.replay import compile_replay
 from arkdot.assist.timing import input_text, parse_time, paused_time, retimed
@@ -57,17 +57,17 @@ class StepLogic(unittest.TestCase):
         self.fg = 42
         for name, behavior in (
             ("pc.gui.GetForegroundWindow", lambda: self.fg),
-            ("battle_assist.read_hud", lambda im: im),
+            ("arkdot.assist.controller.read_hud", lambda im: im),
             ("arkdot.assist.timing.read_hud", lambda im: im),
             ("arkdot.battle.replay.read_hud", lambda im: im),
         ):
             p = patch(name, side_effect=behavior)
             p.start()
             self.addCleanup(p.stop)
-        p = patch("battle_assist.Pointer")
+        p = patch("arkdot.assist.controller.Pointer")
         self.pointer = p.start()
         self.addCleanup(p.stop)
-        k = patch("battle_native.BattleKeys")
+        k = patch("arkdot.assist.native.BattleKeys")
         self.keys = k.start().return_value
         self.addCleanup(k.stop)
 
@@ -262,9 +262,9 @@ class StepLogic(unittest.TestCase):
         s.publish = handle
         with (
             patch.object(s, "origin"),
-            patch("battle_native.NativePlay.cooling", return_value=None),
-            patch("battle_native.NativePlay.activate", side_effect=perform),
-            patch("battle_native.NativePlay.deploy", side_effect=perform),
+            patch("arkdot.assist.native.NativePlay.cooling", return_value=None),
+            patch("arkdot.assist.native.NativePlay.activate", side_effect=perform),
+            patch("arkdot.assist.native.NativePlay.deploy", side_effect=perform),
         ):
             self.assertTrue(s.run())
         self.assertEqual(
@@ -423,7 +423,7 @@ class StepLogic(unittest.TestCase):
         s.manual_frame(True)
         foreground = iter([87, 42, 87, 87, 42, 42])
         with (
-            patch("battle_assist.Trial") as trial,
+            patch("arkdot.assist.controller.Trial") as trial,
             patch("pc.gui.GetForegroundWindow", side_effect=lambda: next(foreground, 42)),
         ):
             s.enter()
@@ -440,7 +440,7 @@ class StepLogic(unittest.TestCase):
 
         s = self.create()
         self.fg = 87
-        with patch("battle_assist.time.monotonic", side_effect=[0, 0, 0, 0, 2, 2]):
+        with patch("arkdot.assist.controller.time.monotonic", side_effect=[0, 0, 0, 0, 2, 2]):
             with self.assertRaisesRegex(InterruptedError, "离开前台"):
                 s.opening_frame(lambda r: True)
         self.controls.send("toggle")
@@ -532,7 +532,7 @@ class StepLogic(unittest.TestCase):
         self.keys.tap.assert_not_called()
 
     def suspended_session(self):
-        from battle_native import NativePlay
+        from arkdot.assist.native import NativePlay
         import time
 
         s = self.create(wait_plan(18, 10))
@@ -807,9 +807,9 @@ class StepUI(unittest.TestCase):
             patch("pc.gui.IsWindow", return_value=False),
             patch("pc.gui.GetForegroundWindow", return_value=42),
             patch("pc.key", return_value=False),
-            patch("battle_assist.read_hud", return_value=current),
+            patch("arkdot.assist.controller.read_hud", return_value=current),
             patch("arkdot.assist.timing.read_hud", return_value=current),
-            patch("battle_assist.Pointer") as pointer,
+            patch("arkdot.assist.controller.Pointer") as pointer,
         ):
             w.begin_assist(options(1))
             try:
@@ -907,11 +907,11 @@ class StepUI(unittest.TestCase):
             patch("pc.gui.GetForegroundWindow", return_value=42),
             patch("pc.key", return_value=False),
             patch("axis_window.PLANS", savedir),
-            patch("battle_assist.read_hud", return_value=reading(0, 8, 17)),
+            patch("arkdot.assist.controller.read_hud", return_value=reading(0, 8, 17)),
             patch("arkdot.assist.timing.read_hud", return_value=reading(0, 8, 17)),
             patch.object(self.ball, "options", {}),
             patch.object(self.ball, "quit_tool") as quit_tool,
-            patch("battle_assist.Pointer") as pointer,
+            patch("arkdot.assist.controller.Pointer") as pointer,
         ):
             w.begin_assist(options(1))
             try:

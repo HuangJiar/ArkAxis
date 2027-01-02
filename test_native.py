@@ -10,7 +10,7 @@ from arkdot.plan.audit import audit
 from axis_live import native_recording
 from arkdot.battle.clock import Mode
 from arkdot.battle.keys import BattleKeys
-from battle_native import NativePlay
+from arkdot.assist.native import NativePlay
 from arkdot.battle.trial import current_ticket
 from arkdot.battle.replay import compile_replay
 from test_assist import opening
@@ -337,7 +337,7 @@ class NativeControlTests(unittest.TestCase):
 
     def test_busy_tile_resists_brightness_changes_and_flashes(self):
         import numpy as np
-        from battle_native import piece_on_tile
+        from arkdot.assist.native import piece_on_tile
 
         # Mid-game flash briefly makes a dark orb blend into the lit board.
         # Test both running and paused states with a striped "wooden" background.
@@ -533,7 +533,7 @@ class NativeControlTests(unittest.TestCase):
             self.assertEqual([a.args[0] for a in press.call_args_list], [2, 4])
 
     def test_retry_requires_clear_portrait_and_respects_exact_drop(self):
-        from battle_native import confirm_unspent_card, upper_release
+        from arkdot.assist.native import confirm_unspent_card, upper_release
 
         start = (0.45, 0.92)
         with patch("cards.locate", return_value=(start, 0.84)):

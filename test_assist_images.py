@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 import cv2 as cv
 
 from arkdot import appdata
-from battle_assist import Assistant, Controls
+from arkdot.assist.controller import Assistant, Controls
 from arkdot.battle.clock import Mode, Reading
 from arkdot.battle.replay import compile_replay
 from arkdot.assist.manual_follow import Follower
@@ -66,7 +66,7 @@ def followclip(e, folder, images, targets, payload, index):
             previous = assistant.cursor.index
             with (
                 patch("arkdot.assist.manual_follow.time.monotonic", return_value=t),
-                patch("battle_assist.read_hud", return_value=r),
+                patch("arkdot.assist.controller.read_hud", return_value=r),
             ):
                 assistant.manual_frame(True)
             assert not controls.automatic
@@ -233,7 +233,7 @@ class ImageRegression(unittest.TestCase):
 
     @unittest.skipUnless((LAST / "可露希尔-skill-menu.png").is_file(), "无本地 OF-7 面板")
     def test_selected_panel_resume_only_clicks_the_requested_button(self):
-        from battle_assist import Assistant, Controls
+        from arkdot.assist.controller import Assistant, Controls
 
         for kind in ("skill", "retreat"):
             with self.subTest(kind=kind):
@@ -266,7 +266,7 @@ class ImageRegression(unittest.TestCase):
                     Mock(),
                     self.engine,
                 )
-                with patch("battle_assist.Pointer", return_value=pointer):
+                with patch("arkdot.assist.controller.Pointer", return_value=pointer):
                     session.execute()
                 pointer.stroke.assert_called_once()
                 self.assertTrue(session.cursor.done)
@@ -285,7 +285,7 @@ class ImageRegression(unittest.TestCase):
                     self.engine,
                 )
                 with (
-                    patch("battle_assist.Pointer", return_value=pointer),
+                    patch("arkdot.assist.controller.Pointer", return_value=pointer),
                     self.assertRaisesRegex(RuntimeError, "实际选中"),
                 ):
                     session.execute()

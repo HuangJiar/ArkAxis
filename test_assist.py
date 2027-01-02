@@ -22,7 +22,7 @@ from arkdot.assist.cursor import (
     time_label,
 )
 from axis_assist import AssistDialog, AssistStrip, inspect_entry
-from battle_assist import Assistant, Controls, Guide
+from arkdot.assist.controller import Assistant, Controls, Guide
 from arkdot.battle.clock import Mode
 from arkdot.battle.replay import Pointer, compile_replay
 from test_app import APP, MAA, Axis, AxisWindow, FloatingBall, Qt, wait_for
@@ -108,8 +108,8 @@ class AssistLogic(unittest.TestCase):
         self.pointer = Mock(strokes=0)
         for module, kwargs in [
             ("pc.gui.GetForegroundWindow", dict(return_value=42)),
-            ("battle_assist.Pointer", dict(return_value=self.pointer)),
-            ("battle_assist.read_hud", dict(side_effect=lambda im: im)),
+            ("arkdot.assist.controller.Pointer", dict(return_value=self.pointer)),
+            ("arkdot.assist.controller.read_hud", dict(side_effect=lambda im: im)),
             ("arkdot.battle.replay.read_hud", dict(side_effect=lambda im: im)),
         ]:
             p = patch(module, **kwargs)
@@ -159,7 +159,7 @@ class AssistLogic(unittest.TestCase):
                     self.reading = reading(0, 22, 12, Mode(speed, False))
 
                 s.toggle = Mock(side_effect=toggle)
-                with patch("battle_assist.Trial") as trial:
+                with patch("arkdot.assist.controller.Trial") as trial:
                     self.assertTrue(s.run())
                     trial.assert_not_called()
                 self.assertEqual(self.checkpoints, [0, 1])
@@ -376,7 +376,7 @@ class AssistLogic(unittest.TestCase):
     def test_formation_only_with_ticket_and_no_afa(self):
         ticket = dict(kind="行动编队", window=42, pid=17, members=["可露希尔"])
         s = self.session(dict(wait_plan(11), pause_end=False), ticket=ticket)
-        with patch("battle_assist.Trial") as trial, patch("runner.prepare_battle") as legacy:
+        with patch("arkdot.assist.controller.Trial") as trial, patch("runner.prepare_battle") as legacy:
             self.assertTrue(s.run())
             trial.return_value.start.assert_called_once()
             legacy.assert_not_called()
@@ -571,8 +571,8 @@ class AssistUI(unittest.TestCase):
             patch("pc.gui.IsWindow", return_value=False),
             patch("pc.gui.GetForegroundWindow", return_value=42),
             patch("pc.key", return_value=False),
-            patch("battle_assist.read_hud", return_value=reading(0, 22, 12)),
-            patch("battle_assist.Pointer") as pointer,
+            patch("arkdot.assist.controller.read_hud", return_value=reading(0, 22, 12)),
+            patch("arkdot.assist.controller.Pointer") as pointer,
         ):
             w.begin_assist(dict(index=1, window=42, pid=17, policy="late", automatic=False, writable=False))
             try:
