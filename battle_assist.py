@@ -10,7 +10,7 @@ from axis_audit import audit, deployment_warnings
 from battle_clock import read_hud
 from battle_trial import Trial, require
 from cost_replay import Pointer, Replay, compile_replay
-from operators import lookup
+from arkdot.operators.catalog import lookup
 from step_timing import input_text, parse_time, retimed, sample_time
 
 

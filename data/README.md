@@ -14,4 +14,4 @@
 
 ## 更新
 
-在项目根目录运行 `.\.venv\Scripts\python.exe -X utf8 prts_sync.py`。工具使用 MediaWiki 公开接口分批读取，等待每次请求间隔，校验后原子替换资料。更新失败时保留旧库，重启助手读取新版。正常查询和录制均离线运行。
+在项目根目录运行 `.\.venv\Scripts\python.exe -X utf8 tools/prts_sync.py`。工具使用 MediaWiki 公开接口分批读取，等待每次请求间隔，校验后原子替换资料。更新失败时保留旧库，重启助手读取新版。正常查询和录制均离线运行。

@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from axis_timing import describe, preview, restore_timings
 from battle_clock import read_hud
 from battle_trial import require
-from operators import canonical, lookup
+from arkdot.operators.catalog import canonical, lookup
 
 
 @dataclass(frozen=True)

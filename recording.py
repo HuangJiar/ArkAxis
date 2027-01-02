@@ -9,7 +9,7 @@ import numpy as np
 
 from battle_clock import BarProgress, HudReader, Rate, RateProbe, Reading
 from operator_cards import match_cards
-from operators import cost_hint, lookup
+from arkdot.operators.catalog import cost_hint, lookup
 
 Point = tuple[float, float]
 

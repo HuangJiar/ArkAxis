@@ -98,7 +98,7 @@ Windows 桌面浮窗，整合国服明日方舟 PC 端的公招识别和 [ArkAxi
 
 本地快照含 473 个干员及形态、1,035 个技能，覆盖 MAA 战斗表中全部 char_ ID。不同职业的阿米娅分开选择，Mon3tr 与 Mon3tr(召唤物) 也单独定位。同图多身份保留候选，不能确认时请在复核窗口选择。外部模拟器的支持范围独立，详见 [全干员校验](docs/reports/全干员校验.md)。
 
-本地库取自 [PRTS 干员分类](https://prts.wiki/w/分类:干员)，详见 [资料来源和字段](data/README.md)。仅手动运行 `prts_sync.py` 时联网更新，重启助手生效。公招仍以 MAA 的招募池为准。回费和计时参考 [PRTS 部署费用](https://prts.wiki/w/部署费用)、[忍冬](https://prts.wiki/w/忍冬)、[可露希尔](https://prts.wiki/w/可露希尔) 与 [费用尺逐帧分析](https://github.com/ZeroAd-06/ArknightsCostBarRuler/blob/rust-rewrite/docs/cost-bar-boundary-cycle.md)。
+本地库取自 [PRTS 干员分类](https://prts.wiki/w/分类:干员)，详见 [资料来源和字段](data/README.md)。仅手动运行 `python tools/prts_sync.py` 时联网更新，重启助手生效。公招仍以 MAA 的招募池为准。回费和计时参考 [PRTS 部署费用](https://prts.wiki/w/部署费用)、[忍冬](https://prts.wiki/w/忍冬)、[可露希尔](https://prts.wiki/w/可露希尔) 与 [费用尺逐帧分析](https://github.com/ZeroAd-06/ArknightsCostBarRuler/blob/rust-rewrite/docs/cost-bar-boundary-cycle.md)。
 
 ### 局中接管与跟轴提示
 

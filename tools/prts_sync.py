@@ -14,7 +14,7 @@ from urllib.request import Request, urlopen
 
 SOURCE = "https://prts.wiki"
 CATEGORY = "分类:干员"
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 OUTPUT = ROOT / "data" / "prts_operators.json"

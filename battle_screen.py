@@ -9,7 +9,7 @@ from functools import lru_cache
 import cv2 as cv
 import numpy as np
 
-from operators import normalize, roster
+from arkdot.operators.catalog import normalize, roster
 
 
 @dataclass(frozen=True)

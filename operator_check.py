@@ -15,7 +15,7 @@ from axis_engine import Axis
 from axis_preview import steps_for
 from cost_replay import compile_replay
 from operator_cards import match_cards, source_id
-from operators import by_id, lookup, roster
+from arkdot.operators.catalog import by_id, lookup, roster
 
 
 def require(condition, message):

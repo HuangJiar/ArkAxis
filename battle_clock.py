@@ -7,7 +7,7 @@ from threading import local
 import cv2 as cv
 import numpy as np
 
-from operators import rate_options
+from arkdot.operators.catalog import rate_options
 
 # The renderer clips the beginning of the bright line. Its uncut length is
 # longer than the strip. Use the geometry shared by HUD and ArkAxis.

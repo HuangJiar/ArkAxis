@@ -23,7 +23,7 @@ from battle_screen import (
 )
 from operator_cards import match_cards, source_id
 from operator_check import strip_fixture, verify_roster
-from operators import by_id, canonical, lookup, roster, search
+from arkdot.operators.catalog import by_id, canonical, lookup, roster, search
 from test_recording import (
     APP,
     MAA,

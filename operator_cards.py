@@ -8,7 +8,7 @@ from pathlib import Path
 import cv2 as cv
 import numpy as np
 
-from operators import by_id, canonical
+from arkdot.operators.catalog import by_id, canonical
 
 # A deployable operator and a summon have the same display name in CN.
 SPECIAL = {"token_10002_kalts_mon3tr": "Mon3tr(召唤物)"}

@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from operators import lookup
+from arkdot.operators.catalog import lookup
 
 
 @dataclass(frozen=True)

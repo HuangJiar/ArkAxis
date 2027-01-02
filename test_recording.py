@@ -31,7 +31,7 @@ from axis_timing import adjust, compile_editor, describe
 from axis_window import AxisWindow
 from battle_clock import HudReader, Mode, Rate, RateProbe, Reading, controls
 from floating_ball import FloatingBall
-from operators import lookup, rate_options, roster, search
+from arkdot.operators.catalog import lookup, rate_options, roster, search
 from record_session import Game, InputSampler
 from recording import BattleTake, Options, direction
 from test_app import APP, MAA, wait_for

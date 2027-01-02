@@ -4,7 +4,7 @@ from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QCheckBox, QListWidget, QListWidgetItem, QTextBrowser
 
-from operators import cost_hint, roster, search, talent_hint
+from arkdot.operators.catalog import cost_hint, roster, search, talent_hint
 from arkdot.desktop.theme import (
     MINT,
     MUTED,
@@ -132,7 +132,7 @@ class Reference(Dialog):
         if hasattr(self, "use"):
             self.use.setEnabled(bool(li))
         if not li:
-            self.title.setText("没有匹配的干员" if self.units else "本地资料缺失，请运行 prts_sync.py")
+            self.title.setText("没有匹配的干员" if self.units else "本地资料缺失，请运行 tools/prts_sync.py")
             self.brief.clear()
             self.tags.clear()
             self.body.clear()

@@ -4,7 +4,7 @@ import threading
 import time
 from dataclasses import replace
 
-from operators import canonical
+from arkdot.operators.catalog import canonical
 from record_session import Game, InputSampler, button_down
 from recording import BattleTake, Options
 
