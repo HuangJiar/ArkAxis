@@ -67,7 +67,7 @@ class AssistJob(QThread):
         import win32api
         import win32event
 
-        from app_session import authorized
+        from arkdot.session import authorized
 
         pc = self.engine.pc
         lock = io = session = listener = None

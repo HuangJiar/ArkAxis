@@ -21,7 +21,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from arkdot import appdata
-import app_session
+import arkdot.session as app_session
 from arkdot.engine.adapter import Axis
 from arkdot.editor.forms import EditAction
 from axis_live import signed_cost_guard
@@ -30,7 +30,7 @@ from arkdot.editor.reference import Reference
 from arkdot.plan.timing import adjust, compile_editor, describe
 from axis_window import AxisWindow
 from arkdot.battle.clock import HudReader, Mode, Rate, RateProbe, Reading, controls
-from floating_ball import FloatingBall
+from arkdot.desktop.ball import FloatingBall
 from arkdot.operators.catalog import lookup, rate_options, roster, search
 from arkdot.recording.session import Game, InputSampler
 from arkdot.recording.gestures import BattleTake, Options, direction
@@ -486,7 +486,7 @@ class GestureTests(unittest.TestCase):
         import pywintypes
 
         with (
-            patch("app_session.authorized", return_value=False) as admin,
+            patch("arkdot.session.authorized", return_value=False) as admin,
             patch("win32process.GetWindowThreadProcessId", return_value=(1, 2)),
             patch("win32api.OpenProcess") as proc,
             patch("win32security.OpenProcessToken") as token,
@@ -588,12 +588,12 @@ class GuiTests(unittest.TestCase):
         before = deepcopy(self.win.plan)
         with (
             patch.object(self.engine.pc, "game", return_value=1234),
-            patch("app_session.recording_permission", return_value="需要管理员权限"),
+            patch("arkdot.session.recording_permission", return_value="需要管理员权限"),
             patch("arkdot.recording.session.Game", return_value=Mock(h=1234)),
             patch("arkdot.recording.session.RecordJob") as job,
-            patch("app_session.authorized", return_value=False),
-            patch("app_session.DATA", self.root),
-            patch("app_session.launch", return_value=False) as start,
+            patch("arkdot.session.authorized", return_value=False),
+            patch("arkdot.session.DATA", self.root),
+            patch("arkdot.session.launch", return_value=False) as start,
         ):
             setup = Setup(self.win)
             self.assertIn("授权", setup.submit.text())
@@ -615,7 +615,7 @@ class GuiTests(unittest.TestCase):
         self.win.commit(dict(take.plan(), actions=[]))
         snapshot = deepcopy(self.win.plan)
         opts = Options("OF-7", None, 99, "local", True)
-        with patch("app_session.DATA", self.root), patch("app_session.launch", return_value=True) as start:
+        with patch("arkdot.session.DATA", self.root), patch("arkdot.session.launch", return_value=True) as start:
             self.assertTrue(app_session.restart_editor(self.win, opts))
             key = start.call_args.kwargs["handoff"]
             path = app_session.handoff_path(key)

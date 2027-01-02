@@ -927,7 +927,7 @@ class AxisWindow(QWidget):
         menu.deleteLater()
 
     def authorize_session(self, options=None):
-        from app_session import authorized, restart_editor
+        from arkdot.session import authorized, restart_editor
 
         if authorized() or self.reading or not self.ensure_ready():
             return
@@ -955,7 +955,7 @@ class AxisWindow(QWidget):
                 samples.addAction(title, lambda checked=False, p=path: guarded(self, self.load_plan)(p))
 
     def more_menu(self):
-        from app_session import authorized
+        from arkdot.session import authorized
 
         menu = QMenu(self)
         elevated = authorized()
@@ -1211,7 +1211,7 @@ class AxisWindow(QWidget):
         if not self.ensure_ready() or self.reading:
             return
         if game is None:
-            from app_session import recording_permission
+            from arkdot.session import recording_permission
 
             game = Game(self.engine, options)
             if recording_permission(game.h):
@@ -1310,7 +1310,7 @@ class AxisWindow(QWidget):
     def assist(self, mode, previous=None):
         if not self.ensure_ready() or self.reading:
             return
-        from app_session import authorized, restart_editor
+        from arkdot.session import authorized, restart_editor
         from axis_assist import AssistDialog, inspect_entry
 
         def present(entry):
@@ -1457,7 +1457,7 @@ class AxisWindow(QWidget):
         except Exception as exc:
             notice(self, str(exc), "执行前检查")
             return
-        from app_session import authorized
+        from arkdot.session import authorized
 
         text = details
         if not cost:

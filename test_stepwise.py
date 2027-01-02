@@ -802,7 +802,7 @@ class StepUI(unittest.TestCase):
         with (
             patch("win32event.CreateMutex"),
             patch("win32api.GetLastError", return_value=0),
-            patch("app_session.authorized", return_value=True),
+            patch("arkdot.session.authorized", return_value=True),
             patch.object(self.engine.pc, "Client", return_value=io),
             patch("pc.gui.IsWindow", return_value=False),
             patch("pc.gui.GetForegroundWindow", return_value=42),
@@ -901,7 +901,7 @@ class StepUI(unittest.TestCase):
         with (
             patch("win32event.CreateMutex"),
             patch("win32api.GetLastError", return_value=0),
-            patch("app_session.authorized", return_value=True),
+            patch("arkdot.session.authorized", return_value=True),
             patch.object(self.engine.pc, "Client", return_value=io),
             patch("pc.gui.IsWindow", return_value=False),
             patch("pc.gui.GetForegroundWindow", return_value=42),

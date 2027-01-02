@@ -56,7 +56,7 @@ class TrialDialog(Dialog):
             wrap=True,
         )
         self.content.addWidget(self.warning)
-        from app_session import authorized
+        from arkdot.session import authorized
 
         permission = "本次会话已授权。" if authorized() else "一次 Windows 授权覆盖这一轮。"
         self.detail = label(permission + "保持游戏前台，F10 可急停。", 12, MUTED, wrap=True)

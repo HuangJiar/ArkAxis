@@ -204,7 +204,7 @@ class ReplayTests(unittest.TestCase):
     def test_interactive_session_requests_runas_only_when_needed(self):
         from win32com.shell import shell
 
-        import app_session
+        import arkdot.session as app_session
 
         with (
             tempfile.TemporaryDirectory() as tmp,

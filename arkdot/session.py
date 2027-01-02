@@ -74,7 +74,7 @@ def await_previous(previous):
     """Never close an unrelated window or discard edits from the new process."""
     import win32gui
 
-    from floating_ball import TITLE
+    from arkdot.desktop.ball import TITLE
 
     stop = time.monotonic() + 15
     while win32gui.IsWindow(previous) and win32gui.GetWindowText(previous) == TITLE:

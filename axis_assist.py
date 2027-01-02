@@ -4,7 +4,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QKeySequence, QPainter, QPen, QShortcut
 from PySide6.QtWidgets import QSizePolicy
 
-from app_session import authorized
+from arkdot.session import authorized
 from arkdot.assist.cursor import describe_action, time_label
 from arkdot.editor.forms import field_row, form
 from axis_record import DockStrip

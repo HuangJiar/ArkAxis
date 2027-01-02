@@ -208,8 +208,7 @@ class FloatingBall(QWidget):
             if event.message == WAKE_APP:
                 if not self.busy and not (self.studio and self.studio.job):
                     if not any(
-                        s.availableGeometry().contains(self.geometry().center())
-                        for s in QApplication.screens()
+                        s.availableGeometry().contains(self.geometry().center()) for s in QApplication.screens()
                     ):
                         area = QApplication.primaryScreen().availableGeometry()
                         self.move(area.right() - self.width() - 12, area.center().y() - self.height() // 2)
@@ -372,7 +371,7 @@ class FloatingBall(QWidget):
                 self.studio = AxisWindow(self, self.engine, initial)
                 options = None
                 if handoff:
-                    from app_session import restore_editor
+                    from arkdot.session import restore_editor
 
                     options = restore_editor(self.studio, handoff)
                 self.studio.reveal(mode)

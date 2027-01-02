@@ -41,8 +41,8 @@ def main() -> int:
     if args.session:
         import win32gui
 
-        from app_session import authorized, await_previous, handoff_path, launch
-        from floating_ball import TITLE
+        from arkdot.session import authorized, await_previous, handoff_path, launch
+        from arkdot.desktop.ball import TITLE
 
         if args.previous and authorized():
             if args.handoff and not handoff_path(args.handoff).is_file():
@@ -58,7 +58,7 @@ def main() -> int:
             return 0
         if not authorized():
             return 0 if launch(args.maa_dir) else 1
-    from floating_ball import run
+    from arkdot.desktop.ball import run
 
     resume = bool(args.session and args.previous)
     return run(args.maa_dir, open_studio=resume, handoff=args.handoff if resume else None)

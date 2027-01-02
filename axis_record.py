@@ -82,7 +82,7 @@ class Setup(Dialog):
         self.desc = label("", 12, MUTED, wrap=True)
         self.content.addWidget(self.desc)
         self.content.addWidget(line())
-        from app_session import recording_permission
+        from arkdot.session import recording_permission
 
         try:
             permission = recording_permission(window.engine.pc.game())

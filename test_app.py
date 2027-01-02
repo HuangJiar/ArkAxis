@@ -28,7 +28,7 @@ from arkdot.editor.forms import AxisSettings, EditAction
 from arkdot.engine.install import verify
 from axis_tools import Cards, Simulation, TimerReference
 from axis_window import AxisWindow
-from floating_ball import FloatingBall
+from arkdot.desktop.ball import FloatingBall
 from arkdot.desktop.overlay import Launcher
 from arkdot.desktop.preferences import Preferences
 from arkdot.recruitment.recognition import Scanner
@@ -190,7 +190,7 @@ class TestRecruit(unittest.TestCase):
             self.assertIsNone(ball.panel)
 
     def test_ball_to_editor_and_back(self):
-        with patch("floating_ball.preferences", return_value={}):
+        with patch("arkdot.desktop.ball.preferences", return_value={}):
             ball = FloatingBall(MAA)
         self.addCleanup(ball.shutdown)
         self.addCleanup(ball.hide)
