@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from arkdot import appdata
 import axis_live
 from assist_job import last_cursor
-from assist_timing import (
+from arkdot.assist.cursor import (
     Cursor,
     describe_action,
     progress_label,

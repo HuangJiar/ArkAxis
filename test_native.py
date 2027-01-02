@@ -205,7 +205,7 @@ class NativeControlTests(unittest.TestCase):
         obj.keys.pair.assert_not_called()
 
     def test_explicit_pulse_is_one_pair_only_and_preserves_offset(self):
-        from assist_timing import Cursor, progress_label, time_label
+        from arkdot.assist.cursor import Cursor, progress_label, time_label
 
         plan = wait_plan(17, 9)
         plan["actions"].insert(0, {"op": "pulse"})

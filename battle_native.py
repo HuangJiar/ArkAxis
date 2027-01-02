@@ -171,7 +171,7 @@ class NativePlay:
             verified = self.last_verified == self.s.cursor.index - 1 or self.late == self.s.cursor.index
             if verified and remaining < -tolerance:
                 if self.late != self.s.cursor.index:
-                    from assist_timing import time_label
+                    from arkdot.assist.cursor import time_label
 
                     self.log(
                         f"上一步已确认，当前 {r.dp} 费 · 条长 {r.percent:g}% 已过目标 {time_label(target)} · 核对后立即执行"

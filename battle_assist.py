@@ -5,13 +5,13 @@ import threading
 import time
 from dataclasses import dataclass
 
-from assist_timing import Cursor, describe_action, progress_label, time_label
+from arkdot.assist.cursor import Cursor, describe_action, progress_label, time_label
 from arkdot.plan.audit import audit, deployment_warnings
 from arkdot.battle.clock import read_hud
 from arkdot.battle.trial import Trial, require
 from arkdot.battle.replay import Pointer, Replay, compile_replay
 from arkdot.operators.catalog import lookup
-from step_timing import input_text, parse_time, retimed, sample_time
+from arkdot.assist.timing import input_text, parse_time, retimed, sample_time
 
 
 @dataclass(frozen=True)
@@ -219,7 +219,7 @@ class Assistant(Replay):
         self.reviewed = None
         self.follower = None
         if options.get("follow") and io.write:
-            from manual_follow import Follower
+            from arkdot.assist.manual_follow import Follower
 
             try:
                 self.follower = Follower(io, controls, engine, payload["stage"], targets[0].base)

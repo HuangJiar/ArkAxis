@@ -14,7 +14,7 @@ from axis_assist import AssistDialog
 from battle_assist import Assistant, Controls
 from arkdot.battle.clock import Mode
 from arkdot.battle.replay import compile_replay
-from step_timing import input_text, parse_time, paused_time, retimed
+from arkdot.assist.timing import input_text, parse_time, paused_time, retimed
 from test_app import APP, MAA, Axis, AxisWindow, FloatingBall, QTest, Qt, wait_for
 from test_assist import opening
 from test_battle import wait_plan
@@ -58,7 +58,7 @@ class StepLogic(unittest.TestCase):
         for name, behavior in (
             ("pc.gui.GetForegroundWindow", lambda: self.fg),
             ("battle_assist.read_hud", lambda im: im),
-            ("step_timing.read_hud", lambda im: im),
+            ("arkdot.assist.timing.read_hud", lambda im: im),
             ("arkdot.battle.replay.read_hud", lambda im: im),
         ):
             p = patch(name, side_effect=behavior)
@@ -656,7 +656,7 @@ class StepLogic(unittest.TestCase):
     def test_follower_recognizes_several_rows_after_f2_and_ignores_cash(self):
         follower = Mock(error="", last=0)
         follower.observe.side_effect = [None, self.current, self.current, None]
-        with patch("manual_follow.Follower", return_value=follower):
+        with patch("arkdot.assist.manual_follow.Follower", return_value=follower):
             s = self.create(opening(), follow=True)
         self.controls.send("mode")
         self.controls.send("toggle")
@@ -808,7 +808,7 @@ class StepUI(unittest.TestCase):
             patch("pc.gui.GetForegroundWindow", return_value=42),
             patch("pc.key", return_value=False),
             patch("battle_assist.read_hud", return_value=current),
-            patch("step_timing.read_hud", return_value=current),
+            patch("arkdot.assist.timing.read_hud", return_value=current),
             patch("battle_assist.Pointer") as pointer,
         ):
             w.begin_assist(options(1))
@@ -908,7 +908,7 @@ class StepUI(unittest.TestCase):
             patch("pc.key", return_value=False),
             patch("axis_window.PLANS", savedir),
             patch("battle_assist.read_hud", return_value=reading(0, 8, 17)),
-            patch("step_timing.read_hud", return_value=reading(0, 8, 17)),
+            patch("arkdot.assist.timing.read_hud", return_value=reading(0, 8, 17)),
             patch.object(self.ball, "options", {}),
             patch.object(self.ball, "quit_tool") as quit_tool,
             patch("battle_assist.Pointer") as pointer,

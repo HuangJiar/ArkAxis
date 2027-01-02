@@ -14,14 +14,14 @@ from arkdot import appdata
 from battle_assist import Assistant, Controls
 from arkdot.battle.clock import Mode, Reading
 from arkdot.battle.replay import compile_replay
-from manual_follow import Follower
+from arkdot.assist.manual_follow import Follower
 from test_battle import FIRST, LAST, frame
 from test_recording import MAA, Axis
 
 
 def followclip(e, folder, images, targets, payload, index):
     fake = Mock()
-    with patch("manual_follow.ManualGame", return_value=fake):
+    with patch("arkdot.assist.manual_follow.ManualGame", return_value=fake):
         controls = Controls()
         io = Mock(write=True)
         assistant = Assistant(
@@ -65,7 +65,7 @@ def followclip(e, folder, images, targets, payload, index):
             io.grab.return_value = image
             previous = assistant.cursor.index
             with (
-                patch("manual_follow.time.monotonic", return_value=t),
+                patch("arkdot.assist.manual_follow.time.monotonic", return_value=t),
                 patch("battle_assist.read_hud", return_value=r),
             ):
                 assistant.manual_frame(True)
