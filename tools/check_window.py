@@ -1,6 +1,6 @@
 """Optional Windows integration check, confined to a synthetic, non-activating window.
 
-Start directly via python check_window.py. No real input is sampled or sent.
+Start directly via python tools/check_window.py. No real input is sampled or sent.
 """
 
 import os
@@ -8,7 +8,8 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 def main():

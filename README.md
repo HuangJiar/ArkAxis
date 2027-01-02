@@ -180,7 +180,7 @@ Windows 桌面浮窗，整合国服明日方舟 PC 端的公招识别和 [ArkAxi
 .\.venv\Scripts\python.exe -X utf8 tools/operator_check.py
 ~~~
 
-可选的 `check_window.py` 会短暂显示助手自己的合成测试窗，仅对该窗口读取画面、模拟操作并检验结果。费用尺公开样本测试使用 [v2.3.2](https://github.com/ZeroAd-06/ArknightsCostBarRuler/tree/v2.3.2/crates/ruler-core/tests/fixtures)，本机存于 `.venv/ruler-samples`，缺少时跳过两项样本测试。
+可选的 `python tools/check_window.py` 会短暂显示助手自己的合成测试窗，仅对该窗口读取画面、模拟操作并检验结果。费用尺公开样本测试使用 [v2.3.2](https://github.com/ZeroAd-06/ArknightsCostBarRuler/tree/v2.3.2/crates/ruler-core/tests/fixtures)，本机存于 `.venv/ruler-samples`，缺少时跳过两项样本测试。
 
 操作轴未打开时可在浮窗设置中重新安装引擎，也可执行下列命令。
 
