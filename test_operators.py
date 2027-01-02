@@ -323,7 +323,7 @@ class OperatorUiTests(unittest.TestCase):
         self.assertEqual(self.engine.load(path)["actions"][0]["_skill"], 3)
 
     def test_cost_replay_review_never_launches_without_confirmation(self):
-        from axis_live import LiveJob
+        from arkdot.engine.live import LiveJob
 
         win = self.win
         plan = demo()

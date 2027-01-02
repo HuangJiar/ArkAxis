@@ -5,7 +5,7 @@ from copy import deepcopy
 
 from PySide6.QtCore import QThread, Signal
 
-import axis_live
+import arkdot.engine.live as axis_live
 from arkdot.appdata import read_json, save_json
 from arkdot.assist.cursor import prompts
 from arkdot.assist.controller import Assistant, Controls
@@ -23,9 +23,7 @@ def last_cursor(plan):
             folder.parent == base
             and type(index) is int
             and 0 < index < len(plan["actions"])
-            and read_json(
-                folder / ("step-plan.json" if (folder / "step-plan.json").is_file() else "plan.json")
-            )
+            and read_json(folder / ("step-plan.json" if (folder / "step-plan.json").is_file() else "plan.json"))
             == plan
         ):
             return index

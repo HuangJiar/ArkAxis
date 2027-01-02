@@ -8,7 +8,8 @@ from contextlib import contextmanager, nullcontext
 from dataclasses import replace
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from arkdot.appdata import DATA, ROOT, read_json, save_json
 from arkdot.engine.adapter import configure_modules
 from arkdot.plan.timing import has_negative
@@ -39,7 +40,7 @@ class LiveJob:
 
         mode = "--trial" if self.trial else "--automatic" if self.automatic else "--live"
         params = subprocess.list2cmdline(
-            ["-I", "-B", "-X", "utf8", str(ROOT / "axis_live.py"), mode, self.path.name]
+            ["-I", "-B", "-X", "utf8", str(Path(__file__).resolve()), mode, self.path.name]
         )
         try:
             result = shell.ShellExecuteEx(
@@ -90,9 +91,7 @@ class Journal:
     def save(self, name, image):
         import cv2
 
-        cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 90])[1].tofile(
-            str(self.path / (name + ".jpg"))
-        )
+        cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 90])[1].tofile(str(self.path / (name + ".jpg")))
 
 
 @contextmanager
@@ -195,9 +194,7 @@ def old_editor_session(io, payload, targets, log, pressed):
     if (io.h, io.pid) != (entry["window"], entry["pid"]):
         raise RuntimeError("读取时游戏窗口已改变。")
     opts = dict(index=0, policy="late", native=True, formation=entry.get("formation"))
-    session = Assistant(
-        io, payload, targets, log, opts, Controls(True), lambda _: None, lambda _: None, engine
-    )
+    session = Assistant(io, payload, targets, log, opts, Controls(True), lambda _: None, lambda _: None, engine)
     io.cancel = pressed.is_set
     log("录制轴使用游戏原生按键与鼠标，不依赖 AFA。更新后的跟轴提示需重开助手。")
     return session

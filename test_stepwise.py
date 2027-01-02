@@ -8,8 +8,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from arkdot import appdata
-import axis_live
-from assist_job import last_cursor
+import arkdot.engine.live as axis_live
+from arkdot.assist.job import last_cursor
 from arkdot.assist.panel import AssistDialog
 from arkdot.assist.controller import Assistant, Controls
 from arkdot.battle.clock import Mode

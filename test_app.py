@@ -22,7 +22,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractButton, QApplication, QInputDialog
 
 from arkdot import appdata
-import axis_live
+import arkdot.engine.live as axis_live
 from arkdot.engine.adapter import OPS, SAMPLE, Axis
 from arkdot.editor.forms import AxisSettings, EditAction
 from arkdot.engine.install import verify

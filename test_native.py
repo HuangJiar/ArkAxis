@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 from arkdot.assist.panel import inspect_entry
 from arkdot.plan.audit import audit
-from axis_live import native_recording
+from arkdot.engine.live import native_recording
 from arkdot.battle.clock import Mode
 from arkdot.battle.keys import BattleKeys
 from arkdot.assist.native import NativePlay
@@ -123,7 +123,7 @@ class NativeControlTests(unittest.TestCase):
     def test_legacy_entry_has_battle_reader_and_portraits(self):
         from threading import Event
 
-        from axis_live import old_editor_session
+        from arkdot.engine.live import old_editor_session
         from arkdot.battle.trial import Trial
 
         doc = opening()

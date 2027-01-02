@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication, QWidget
 
 from arkdot.appdata import maa_path, maa_root, preferences, read_json
-from axis_live import LiveJob
+from arkdot.engine.live import LiveJob
 from arkdot.desktop.theme import (
     MINT,
     MUTED,

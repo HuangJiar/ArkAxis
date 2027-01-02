@@ -14,8 +14,8 @@ import cv2 as cv
 import numpy as np
 
 from arkdot import appdata
-import axis_live
-from axis_live import signed_cost_guard
+import arkdot.engine.live as axis_live
+from arkdot.engine.live import signed_cost_guard
 from arkdot.editor.preview import steps_for
 from arkdot.battle.clock import HudReader, Mode, Reading, obscured_scale, read_hud
 from arkdot.battle.screen import panel_identity, panel_patches

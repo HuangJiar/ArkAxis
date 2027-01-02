@@ -19,10 +19,10 @@ from PySide6.QtWidgets import (
 )
 
 from arkdot.appdata import PLANS, read_json, remember, save_json
-from assist_job import AssistJob, last_cursor
+from arkdot.assist.job import AssistJob, last_cursor
 from arkdot.engine.adapter import OPS, SAMPLE
 from arkdot.editor.forms import AxisSettings, ChangeAfter, EditAction
-from axis_live import LiveJob
+from arkdot.engine.live import LiveJob
 from arkdot.editor.map_view import BattleMap
 from arkdot.engine.install import RUNTIME
 from arkdot.plan.timing import adjust, compile_editor, describe, has_negative, local_reason

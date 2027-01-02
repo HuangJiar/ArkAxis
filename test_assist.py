@@ -11,8 +11,8 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from arkdot import appdata
-import axis_live
-from assist_job import last_cursor
+import arkdot.engine.live as axis_live
+from arkdot.assist.job import last_cursor
 from arkdot.assist.cursor import (
     Cursor,
     describe_action,
