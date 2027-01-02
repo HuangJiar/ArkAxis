@@ -29,11 +29,11 @@ from arkdot.engine.install import verify
 from axis_tools import Cards, Simulation, TimerReference
 from axis_window import AxisWindow
 from floating_ball import FloatingBall
-from overlay import Launcher
-from preferences_ui import Preferences
+from arkdot.desktop.overlay import Launcher
+from arkdot.desktop.preferences import Preferences
 from recognition import Scanner
 from result_panel import ChoiceRow, ResultPanel
-from theme import apply_theme, font
+from arkdot.desktop.theme import apply_theme, font
 
 MAA = appdata.maa_root(appdata.maa_path())
 TAGS = ("远程位", "费用回复", "输出", "生存", "削弱")

@@ -15,7 +15,7 @@ from axis_engine import FACES, OPS
 from axis_timing import describe, is_negative, local_reason, pretty
 from fee_edits import fee_delta
 from operators import lookup
-from theme import DIM, MINT, MUTED, TEXT, WARN, font
+from arkdot.desktop.theme import DIM, MINT, MUTED, TEXT, WARN, font
 
 
 class RowPainter(QStyledItemDelegate):

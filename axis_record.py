@@ -20,9 +20,9 @@ from axis_forms import EditAction, checked, complete, field_row, form, number
 from axis_timing import adjust, compile_editor, describe, pretty
 from fee_edits import fee_delta, shift_rows, with_time
 from fee_strip import FeeStrip, timing_button, update_arrows
-from overlay import OVERLAY
+from arkdot.desktop.overlay import OVERLAY
 from recording import Options
-from theme import (
+from arkdot.desktop.theme import (
     DANGER,
     MINT,
     MUTED,

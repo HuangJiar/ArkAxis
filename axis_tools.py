@@ -23,7 +23,7 @@ from axis_forms import complete
 from axis_live import RUNS
 from axis_map import CardStrip, qt_image
 from arkdot.engine.install import RUNTIME
-from theme import (
+from arkdot.desktop.theme import (
     MINT,
     MUTED,
     WARN,

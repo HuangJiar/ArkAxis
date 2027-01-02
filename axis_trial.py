@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 
 from arkdot.appdata import maa_path, maa_root, preferences, read_json
 from axis_live import LiveJob
-from theme import (
+from arkdot.desktop.theme import (
     MINT,
     MUTED,
     TEXT,
@@ -172,7 +172,7 @@ class TrialDialog(Dialog):
 def main():
     from axis_engine import Axis
     from battle_trial import current_ticket
-    from theme import notice
+    from arkdot.desktop.theme import notice
 
     app = QApplication([])
     app.setQuitOnLastWindowClosed(False)

@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QFileDialog, QSlider
 
 from arkdot.appdata import validate_paths
 from arkdot.engine.install import COMMIT, RUNTIME, install
-from theme import (
+from arkdot.desktop.theme import (
     MINT,
     MUTED,
     TEXT,

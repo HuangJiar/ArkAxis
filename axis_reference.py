@@ -5,7 +5,7 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QCheckBox, QListWidget, QListWidgetItem, QTextBrowser
 
 from operators import cost_hint, roster, search, talent_hint
-from theme import (
+from arkdot.desktop.theme import (
     MINT,
     MUTED,
     TEXT,

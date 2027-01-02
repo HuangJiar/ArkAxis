@@ -11,7 +11,7 @@ from axis_record import DockStrip
 from battle_trial import current_ticket
 from cost_replay import compile_replay
 from step_timing import parse_time
-from theme import (
+from arkdot.desktop.theme import (
     MINT,
     MUTED,
     TEXT,

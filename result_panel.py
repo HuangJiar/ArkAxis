@@ -13,9 +13,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from overlay import Overlay
+from arkdot.desktop.overlay import Overlay
 from recruitment import Recommendation, Recruitment
-from theme import MUTED, STARS, action, label
+from arkdot.desktop.theme import MUTED, STARS, action, label
 
 
 class ChoiceRow(QAbstractButton):

@@ -12,7 +12,7 @@ from axis_map import BattleMap
 from axis_timing import compile_editor, describe, local_reason, pretty
 from fee_edits import fee_delta
 from operators import cost_hint, lookup, roster
-from theme import (
+from arkdot.desktop.theme import (
     MINT,
     MUTED,
     TEXT,

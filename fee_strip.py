@@ -7,7 +7,7 @@ from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QLabel, QSizePolicy, QToolTip, QWidget
 
 from axis_timing import MAX_DP, MIN_DP, describe, shift_fee, step_unit
-from theme import MINT, MUTED, WARN, button, font
+from arkdot.desktop.theme import MINT, MUTED, WARN, button, font
 
 
 def timing_button(change, shift):

@@ -4,7 +4,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
-from theme import MINT, MUTED, TEXT, WARN, WELL, font
+from arkdot.desktop.theme import MINT, MUTED, TEXT, WARN, WELL, font
 
 
 def qt_image(image):

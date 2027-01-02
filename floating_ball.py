@@ -10,9 +10,9 @@ from PySide6.QtGui import QColor, QPainter, QPen, QRadialGradient
 from PySide6.QtWidgets import QApplication, QMenu, QToolTip, QWidget
 
 from arkdot.appdata import maa_root, preferences, remember
-from overlay import OVERLAY, Launcher
+from arkdot.desktop.overlay import OVERLAY, Launcher
 from result_panel import ResultPanel
-from theme import MINT, TEXT, Task, apply_theme, guarded, icon, mark, notice
+from arkdot.desktop.theme import MINT, TEXT, Task, apply_theme, guarded, icon, mark, notice
 
 TITLE = "方舟助手 · 浮窗"
 WAKE_APP = 0x8000 + 59
@@ -290,7 +290,7 @@ class FloatingBall(QWidget):
         if self.busy:
             return
         self.close_panel()
-        from preferences_ui import Preferences
+        from arkdot.desktop.preferences import Preferences
 
         Preferences(self).exec()
 
