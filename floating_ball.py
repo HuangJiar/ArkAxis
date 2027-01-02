@@ -304,7 +304,7 @@ class FloatingBall(QWidget):
             self.preparing = True
             self.change_maa.emit(path)
         if self.engine:
-            from axis_engine import configure_modules
+            from arkdot.engine.adapter import configure_modules
 
             configure_modules(self.maa_dir, self.options, write_config=True)
             if self.studio:
@@ -356,7 +356,7 @@ class FloatingBall(QWidget):
         def load():
             if missing:
                 install()
-            from axis_engine import Axis
+            from arkdot.engine.adapter import Axis
 
             engine = Axis(self.maa_dir, self.options)
             return engine, engine.startup(self.options)

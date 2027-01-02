@@ -89,7 +89,7 @@ def compile_replay(payload, *, native=False, stepwise=False):
 def preflight(payload, *, native=False):
     import plan
 
-    from axis_engine import OPS
+    from arkdot.engine.adapter import OPS
 
     targets = compile_replay(payload, native=native)
     first = targets[0]
@@ -230,9 +230,7 @@ class Pointer:
         win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0)
         try:
             if end:
-                hold, count, interval, settle = (
-                    (0.050, 14, 0.008, 0.038) if quick else (0.08, 14, 0.012, 0.055)
-                )
+                hold, count, interval, settle = (0.050, 14, 0.008, 0.038) if quick else (0.08, 14, 0.012, 0.055)
                 if placement and not quick:
                     # A verified retry allows the tilted placement camera to settle.
                     hold, count, interval, settle = 0.12, 22, 0.012, 0.32
@@ -494,7 +492,7 @@ class Replay:
     def run(self):
         import plan
 
-        from axis_engine import OPS
+        from arkdot.engine.adapter import OPS
 
         # Only the explicitly started, writable mode may park the cursor.
         self.pointer.move((0.805, 0.38))

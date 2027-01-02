@@ -277,7 +277,7 @@ class OperatorUiTests(unittest.TestCase):
         old = deepcopy(win.plan)
         with (
             patch.object(self.engine.pc, "Client") as client,
-            patch("axis_engine.prebattle", side_effect=(page, partial)),
+            patch("arkdot.engine.adapter.prebattle", side_effect=(page, partial)),
         ):
             client.return_value.grab.return_value = formation(self.engine)
             win.read_picture()

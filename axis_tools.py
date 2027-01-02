@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 from shiboken6 import isValid
 
 from arkdot.appdata import DATA, PLANS, read_json, save_json
-from axis_engine import OPS
+from arkdot.engine.adapter import OPS
 from axis_forms import complete
 from axis_live import RUNS
 from axis_map import CardStrip, qt_image

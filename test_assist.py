@@ -24,7 +24,7 @@ from assist_timing import (
 from axis_assist import AssistDialog, AssistStrip, inspect_entry
 from battle_assist import Assistant, Controls, Guide
 from arkdot.battle.clock import Mode
-from cost_replay import Pointer, compile_replay
+from arkdot.battle.replay import Pointer, compile_replay
 from test_app import APP, MAA, Axis, AxisWindow, FloatingBall, Qt, wait_for
 from test_battle import sample, wait_plan
 from test_recording import reading
@@ -110,7 +110,7 @@ class AssistLogic(unittest.TestCase):
             ("pc.gui.GetForegroundWindow", dict(return_value=42)),
             ("battle_assist.Pointer", dict(return_value=self.pointer)),
             ("battle_assist.read_hud", dict(side_effect=lambda im: im)),
-            ("cost_replay.read_hud", dict(side_effect=lambda im: im)),
+            ("arkdot.battle.replay.read_hud", dict(side_effect=lambda im: im)),
         ]:
             p = patch(module, **kwargs)
             p.start()

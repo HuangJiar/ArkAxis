@@ -20,7 +20,7 @@ from axis_preview import steps_for
 from arkdot.battle.clock import HudReader, Mode, Reading, obscured_scale, read_hud
 from arkdot.battle.screen import panel_identity, panel_patches
 from arkdot.battle.trial import Trial
-from cost_replay import Replay, compile_replay, preflight
+from arkdot.battle.replay import Replay, compile_replay, preflight
 from arkdot.operators.cards import match_cards
 from record_session import InputSampler
 from recording import BattleTake, Options
@@ -500,7 +500,7 @@ class OF7Tests(unittest.TestCase):
         io.grab.side_effect = [i for i, _ in shots]
         log = []
         run = Replay(io, doc, targets, log.append, pointer)
-        with patch("cost_replay.read_hud", side_effect=[r for _, r in shots]):
+        with patch("arkdot.battle.replay.read_hud", side_effect=[r for _, r in shots]):
             run.run()
         self.assertEqual(pointer.stroke.call_count, 10)
         self.assertEqual(io.grab.call_count, len(shots))

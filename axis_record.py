@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
 from shiboken6 import isValid
 
 from arkdot.appdata import remember
-from axis_engine import FACES, OPS
+from arkdot.engine.adapter import FACES, OPS
 from axis_forms import EditAction, checked, complete, field_row, form, number
 from arkdot.plan.timing import adjust, compile_editor, describe, pretty
 from arkdot.plan.fees import fee_delta, shift_rows, with_time

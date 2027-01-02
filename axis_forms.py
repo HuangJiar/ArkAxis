@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from axis_engine import FACES, OPS
+from arkdot.engine.adapter import FACES, OPS
 from arkdot.plan.timing import adjust, compile_editor, describe
 from arkdot.plan.fees import fee_delta, parse_delta, shift_rows, with_delta, with_time
 from fee_strip import FeeStrip, timing_button, update_arrows

@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from arkdot.appdata import DATA, ROOT, read_json, save_json
-from axis_engine import configure_modules
+from arkdot.engine.adapter import configure_modules
 from arkdot.plan.timing import has_negative
 
 RUNS = DATA / "runs"
@@ -251,7 +251,7 @@ def run_authorized(payload, log, request, *, targets=None):
             io.check(True)
             return True
         if targets is not None:
-            from cost_replay import Replay
+            from arkdot.battle.replay import Replay
 
             log(f"输入 前台鼠标 · 客户区 {io.check(True)} · 按费用回放")
             session = Replay(io, payload, targets, log)
@@ -305,7 +305,7 @@ def run_job(folder, *, check=False, trial=False, automatic=False):
         targets = None
         native = native_recording(payload, request) or (check and has_negative(payload))
         if request.get("mode") == "cost" or native:
-            from cost_replay import compile_replay
+            from arkdot.battle.replay import compile_replay
 
             targets = compile_replay(payload, native=native)
         elif has_negative(payload):

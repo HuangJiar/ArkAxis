@@ -501,7 +501,7 @@ class NativePlay:
     def deploy(self, target, retry=True):
         import cards
         import portraits
-        from cost_replay import hover_check
+        from arkdot.battle.replay import hover_check
         from arkdot.operators.cards import match_cards
 
         step = target.step

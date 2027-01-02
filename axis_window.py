@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 
 from arkdot.appdata import PLANS, read_json, remember, save_json
 from assist_job import AssistJob, last_cursor
-from axis_engine import OPS, SAMPLE
+from arkdot.engine.adapter import OPS, SAMPLE
 from axis_forms import AxisSettings, ChangeAfter, EditAction
 from axis_live import LiveJob
 from axis_map import BattleMap
@@ -433,7 +433,7 @@ class AxisWindow(QWidget):
                     "",
                 )
                 self.run_btn.setEnabled(not local and not self.signed)
-                from cost_replay import compile_replay
+                from arkdot.battle.replay import compile_replay
 
                 try:
                     targets = compile_replay(self.plan, native=True, stepwise=True)
@@ -1295,7 +1295,7 @@ class AxisWindow(QWidget):
         elif has_negative(self.plan) or any(
             isinstance(a, dict) and a.get("_record") for a in self.plan["actions"]
         ):
-            from cost_replay import compile_replay
+            from arkdot.battle.replay import compile_replay
 
             try:
                 compile_replay(self.plan, native=True)
@@ -1447,7 +1447,7 @@ class AxisWindow(QWidget):
             return
         try:
             if cost:
-                from cost_replay import preflight
+                from arkdot.battle.replay import preflight
 
                 plan = self.engine.plan.resume_plan(self.plan, self.index) if resume else deepcopy(self.plan)
                 details = preflight(plan)

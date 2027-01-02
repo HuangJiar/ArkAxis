@@ -3,7 +3,7 @@
 import math
 from dataclasses import dataclass, replace
 
-from axis_engine import FACES, OPS
+from arkdot.engine.adapter import FACES, OPS
 from arkdot.plan.timing import compile_editor
 
 

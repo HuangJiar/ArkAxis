@@ -273,9 +273,7 @@ class Axis:
                 parts.append("条长未读出")
             parts.append(f"界面 {reading.ui_scale:.0%}")
             return "  ·  ".join(filter(None, [*parts, display_timer()]))
-        reader = self.hud.Reader(
-            cycle if 2 <= cycle <= 180 and not cd and plan.get("clock") != "time" else 30
-        )
+        reader = self.hud.Reader(cycle if 2 <= cycle <= 180 and not cd and plan.get("clock") != "time" else 30)
         reader.ignore_bar = bool(plan.get("external_ruler") and not cd)
         from arkdot.battle.clock import hud_view
 
@@ -325,7 +323,7 @@ class Axis:
         check_playable(self, source)
         plan = deepcopy(source) if start is None else self.plan.resume_plan(source, start)
         if has_negative(plan):
-            from cost_replay import preflight
+            from arkdot.battle.replay import preflight
 
             return plan, preflight(plan, native=True)
         steps = self.plan.compile_live(plan)
@@ -366,9 +364,7 @@ class Axis:
         if automatic:
             lines.append("按名定位 " + "、".join(automatic) + "，无法唯一匹配时停止。")
         if any(s.kind == "pulse" for s in steps):
-            lines.append(
-                "原生模式用空格和 Esc 尝试过 1 帧并核对费用尺。原版 AFA 按一次 T。均不保证恰好 1 帧。"
-            )
+            lines.append("原生模式用空格和 Esc 尝试过 1 帧并核对费用尺。原版 AFA 按一次 T。均不保证恰好 1 帧。")
         if any(s.skip_deploy_check for s in steps):
             lines.append("已跳过部分部署确认，未扣费也会继续。")
         return plan, "\n".join(lines)

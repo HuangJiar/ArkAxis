@@ -22,7 +22,7 @@ from PySide6.QtWidgets import QApplication
 
 from arkdot import appdata
 import app_session
-from axis_engine import Axis
+from arkdot.engine.adapter import Axis
 from axis_forms import EditAction
 from axis_live import signed_cost_guard
 from axis_record import RecordStrip, Review, Setup
@@ -888,7 +888,7 @@ class GuiTests(unittest.TestCase):
 
     def test_adjust_following_after_insert_and_reload(self):
         from axis_forms import ChangeAfter
-        from cost_replay import compile_replay
+        from arkdot.battle.replay import compile_replay
 
         w = self.win
         plan = {
@@ -1026,7 +1026,7 @@ class GuiTests(unittest.TestCase):
             self.assertEqual(rows, original)
 
     def test_minus_one_tick_48_reaches_live_planner(self):
-        from cost_replay import compile_replay
+        from arkdot.battle.replay import compile_replay
         from test_assist import opening
 
         plan = opening()

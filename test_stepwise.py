@@ -13,7 +13,7 @@ from assist_job import last_cursor
 from axis_assist import AssistDialog
 from battle_assist import Assistant, Controls
 from arkdot.battle.clock import Mode
-from cost_replay import compile_replay
+from arkdot.battle.replay import compile_replay
 from step_timing import input_text, parse_time, paused_time, retimed
 from test_app import APP, MAA, Axis, AxisWindow, FloatingBall, QTest, Qt, wait_for
 from test_assist import opening
@@ -59,7 +59,7 @@ class StepLogic(unittest.TestCase):
             ("pc.gui.GetForegroundWindow", lambda: self.fg),
             ("battle_assist.read_hud", lambda im: im),
             ("step_timing.read_hud", lambda im: im),
-            ("cost_replay.read_hud", lambda im: im),
+            ("arkdot.battle.replay.read_hud", lambda im: im),
         ):
             p = patch(name, side_effect=behavior)
             p.start()

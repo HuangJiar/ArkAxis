@@ -12,7 +12,7 @@ from arkdot.battle.clock import Mode
 from arkdot.battle.keys import BattleKeys
 from battle_native import NativePlay
 from arkdot.battle.trial import current_ticket
-from cost_replay import compile_replay
+from arkdot.battle.replay import compile_replay
 from test_assist import opening
 from test_battle import wait_plan
 from test_recording import Axis, MAA, reading
@@ -485,7 +485,7 @@ class NativeControlTests(unittest.TestCase):
             self.assertEqual(obj.pointer.stroke.call_args_list[1].args[1], target.step.path[1])
 
     def test_clear_cursor_and_refine_while_still_held(self):
-        from cost_replay import Pointer
+        from arkdot.battle.replay import Pointer
 
         io = Mock(h=42, write=True)
         io.check.return_value = (1912, 1076)
@@ -547,7 +547,7 @@ class NativeControlTests(unittest.TestCase):
         self.assertEqual(upper_release((0.65, 0.65), automatic=True), (0.65, 0.65))
 
     def test_high_tile_hold_and_final_mouse_checks(self):
-        from cost_replay import Pointer
+        from arkdot.battle.replay import Pointer
 
         io = Mock(h=42, write=True)
         io.check.return_value = (1920, 1080)

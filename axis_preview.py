@@ -7,7 +7,7 @@ from PySide6.QtGui import QColor, QKeySequence, QPainter, QPen, QShortcut
 from PySide6.QtWidgets import QListWidget, QListWidgetItem, QSizePolicy
 
 from arkdot.plan.audit import deployment_warnings
-from axis_engine import FACES, OPS
+from arkdot.engine.adapter import FACES, OPS
 from axis_map import BattleMap
 from arkdot.plan.timing import compile_editor, describe, local_reason, pretty
 from arkdot.plan.fees import fee_delta

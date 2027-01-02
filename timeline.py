@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from arkdot.plan.audit import audit, deployment_warnings
-from axis_engine import FACES, OPS
+from arkdot.engine.adapter import FACES, OPS
 from arkdot.plan.timing import describe, is_negative, local_reason, pretty
 from arkdot.plan.fees import fee_delta
 from arkdot.operators.catalog import lookup

@@ -13,7 +13,7 @@ import cv2 as cv
 from arkdot import appdata
 from battle_assist import Assistant, Controls
 from arkdot.battle.clock import Mode, Reading
-from cost_replay import compile_replay
+from arkdot.battle.replay import compile_replay
 from manual_follow import Follower
 from test_battle import FIRST, LAST, frame
 from test_recording import MAA, Axis
@@ -85,7 +85,7 @@ class ImageRegression(unittest.TestCase):
 
     def test_top_row_hatch_separates_green_tile_from_snapped_unit(self):
         import numpy as np
-        from cost_replay import placement_seen
+        from arkdot.battle.replay import placement_seen
 
         folder = appdata.DATA / "verification/OF-7/整费与部署/225442"
         images = {
@@ -215,8 +215,8 @@ class ImageRegression(unittest.TestCase):
         (FIRST / "start.png").is_file() and (LAST / "complete.png").is_file(), "无本地 OF-7 留存画面"
     )
     def test_zero_price_summon_needs_readable_changed_card_strip(self):
-        import cost_replay
-        from cost_replay import Replay
+        import arkdot.battle.replay as cost_replay
+        from arkdot.battle.replay import Replay
         from test_assist import opening
         from test_battle import sample
 

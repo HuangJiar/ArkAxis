@@ -9,7 +9,7 @@ import axis_live
 from arkdot.appdata import read_json, save_json
 from assist_timing import prompts
 from battle_assist import Assistant, Controls
-from cost_replay import compile_replay
+from arkdot.battle.replay import compile_replay
 
 
 def last_cursor(plan):
