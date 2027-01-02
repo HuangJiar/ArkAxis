@@ -168,14 +168,14 @@ Windows 桌面浮窗，整合国服明日方舟 PC 端的公招识别和 [ArkAxi
 - 助手读取 MAA 的招募库、PaddleOCR 模型、地图和模板，无需启动 MAA。可在设置中更改路径，也可用环境变量 `MAA_DIR` 或参数 `--maa-dir` 临时指定。
 - 可选的 ArknightsGameData 目录用于读取初始费用、回费周期等关卡参数。可选的 ArkLab 目录需包含 battle.py 和 .venv/Scripts/python.exe。
 - 本机创建的快捷方式与安装路径绑定。移动项目或更换电脑后请使用 `Start-RecruitDot.cmd`。
-- ArkAxis 是独立的本地依赖。axis.lock.json 固定提交 f7b34d1 和 25 个运行文件的 SHA-256，安装器从原仓库按需获取并验证。全套 Qt 界面由本项目提供，操作轴编译、实机读数、过帧、执行和校验由上游引擎提供。图像及名称权利归原权利人所有。
+- ArkAxis 是独立的本地依赖。`arkdot/engine/axis.lock.json` 固定提交 f7b34d1 和 25 个运行文件的 SHA-256，安装器从原仓库按需获取并验证。全套 Qt 界面由本项目提供，操作轴编译、实机读数、过帧、执行和校验由上游引擎提供。图像及名称权利归原权利人所有。
 - .arkdot/settings.json 存放偏好和最近方案，.arkdot/plans 为默认保存目录，.arkdot/portraits.json 为手动收录的外观，.arkdot/runs 为实机日志，.arkdot/local 为预演结果。备份时注意自选目录下的 JSON 文件。虚拟环境内的上游原版说明按其自身目录结构编写，本工具以此文档的路径和入口为准。
 
 使用 PowerShell 在项目目录复查一张公招图片，或运行不向游戏发送输入的测试。
 
 ~~~powershell
 .\.venv\Scripts\python.exe -X utf8 main.py --image "D:\截图\公招.png"
-.\.venv\Scripts\python.exe -X utf8 axis_setup.py --verify
+.\.venv\Scripts\python.exe -X utf8 arkdot/engine/install.py --verify
 .\.venv\Scripts\python.exe -X utf8 test_app.py
 .\.venv\Scripts\python.exe -X utf8 test_recording.py
 .\.venv\Scripts\python.exe -X utf8 test_operators.py
@@ -188,7 +188,7 @@ Windows 桌面浮窗，整合国服明日方舟 PC 端的公招识别和 [ArkAxi
 操作轴未打开时可在浮窗设置中重新安装引擎，也可执行下列命令。
 
 ~~~powershell
-.\.venv\Scripts\python.exe -X utf8 axis_setup.py
+.\.venv\Scripts\python.exe -X utf8 arkdot/engine/install.py
 ~~~
 
 公招实现参考 MAA 的[招募数据解析](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/v5.14.1/src/MaaCore/Config/Miscellaneous/RecruitConfig.cpp)、[词条识别](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/v5.14.1/src/MaaCore/Vision/Miscellaneous/RecruitImageAnalyzer.cpp)和[组合计算](https://github.com/MaaAssistantArknights/MaaAssistantArknights/blob/v5.14.1/src/MaaCore/Task/Miscellaneous/AutoRecruitTask.cpp)。

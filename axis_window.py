@@ -24,7 +24,7 @@ from axis_engine import OPS, SAMPLE
 from axis_forms import AxisSettings, ChangeAfter, EditAction
 from axis_live import LiveJob
 from axis_map import BattleMap
-from axis_setup import RUNTIME
+from arkdot.engine.install import RUNTIME
 from axis_timing import adjust, compile_editor, describe, has_negative, local_reason
 from fee_edits import edit_rows, fee_delta, move_rows, shift_rows, with_time
 from fee_strip import FeeStrip, TimingLabel, timing_button, update_arrows

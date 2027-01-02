@@ -11,8 +11,8 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-LOCK = json.loads((ROOT / "axis.lock.json").read_text(encoding="utf-8"))
+ROOT = Path(__file__).resolve().parents[2]
+LOCK = json.loads(Path(__file__).with_name("axis.lock.json").read_text(encoding="utf-8"))
 COMMIT = LOCK["commit"]
 RUNTIME = ROOT / ".venv" / ("arkaxis-" + COMMIT[:10])
 REPO = "HuangJiar/ArkAxis"

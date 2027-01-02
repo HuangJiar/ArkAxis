@@ -25,7 +25,7 @@ from arkdot import appdata
 import axis_live
 from axis_engine import OPS, SAMPLE, Axis
 from axis_forms import AxisSettings, EditAction
-from axis_setup import verify
+from arkdot.engine.install import verify
 from axis_tools import Cards, Simulation, TimerReference
 from axis_window import AxisWindow
 from floating_ball import FloatingBall

@@ -340,7 +340,7 @@ class FloatingBall(QWidget):
         if self.studio:
             self.studio.reveal(mode)
             return
-        from axis_setup import RUNTIME, install
+        from arkdot.engine.install import RUNTIME, install
 
         missing = not (RUNTIME / "plan.py").exists()
         if missing and not notice(

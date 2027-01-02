@@ -6,7 +6,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from arkdot.appdata import DATA, PLANS, maa_root, read_json, save_json
-from axis_setup import RUNTIME, verify
+from arkdot.engine.install import RUNTIME, verify
 from axis_timing import check_playable, has_negative, preview
 from battle_screen import confirm_squad, prebattle
 from fee_edits import fee_delta
