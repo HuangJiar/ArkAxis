@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QListWidget, QListWidgetItem, QSizePolicy
 
 from arkdot.plan.audit import deployment_warnings
 from arkdot.engine.adapter import FACES, OPS
-from axis_map import BattleMap
+from arkdot.editor.map_view import BattleMap
 from arkdot.plan.timing import compile_editor, describe, local_reason, pretty
 from arkdot.plan.fees import fee_delta
 from arkdot.operators.catalog import cost_hint, lookup, roster
@@ -282,6 +282,6 @@ class LocalPreview(Dialog):
         self.win.simulate()
 
     def show_unit(self):
-        from axis_reference import Reference
+        from arkdot.editor.reference import Reference
 
         Reference(self, self.states[self.list.currentRow()].target).exec()

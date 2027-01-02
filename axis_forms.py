@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
 from arkdot.engine.adapter import FACES, OPS
 from arkdot.plan.timing import adjust, compile_editor, describe
 from arkdot.plan.fees import fee_delta, parse_delta, shift_rows, with_delta, with_time
-from fee_strip import FeeStrip, timing_button, update_arrows
+from arkdot.editor.fee_strip import FeeStrip, timing_button, update_arrows
 from arkdot.operators.catalog import cost_hint, lookup, roster
 from arkdot.desktop.theme import (
     MUTED,
@@ -389,7 +389,7 @@ class EditAction(Dialog):
         self.update_cost_tip()
 
     def reference(self):
-        from axis_reference import Reference
+        from arkdot.editor.reference import Reference
 
         dialog = Reference(self, self.name.text(), pick=True)
         if dialog.exec() and dialog.chosen:

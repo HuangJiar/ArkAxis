@@ -26,7 +26,7 @@ from arkdot.engine.adapter import Axis
 from axis_forms import EditAction
 from axis_live import signed_cost_guard
 from axis_record import RecordStrip, Review, Setup
-from axis_reference import Reference
+from arkdot.editor.reference import Reference
 from arkdot.plan.timing import adjust, compile_editor, describe
 from axis_window import AxisWindow
 from arkdot.battle.clock import HudReader, Mode, Rate, RateProbe, Reading, controls

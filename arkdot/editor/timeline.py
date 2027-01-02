@@ -166,6 +166,4 @@ class Timeline(QListWidget):
             with QPainter(self.viewport()) as p:
                 p.setPen(QColor(MUTED))
                 p.setFont(font(13))
-                p.drawText(
-                    self.viewport().rect(), Qt.AlignCenter, "还没有操作\n\n点「添加」或右键选格开始编排"
-                )
+                p.drawText(self.viewport().rect(), Qt.AlignCenter, "还没有操作\n\n点「添加」或右键选格开始编排")

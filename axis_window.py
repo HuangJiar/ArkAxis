@@ -23,11 +23,11 @@ from assist_job import AssistJob, last_cursor
 from arkdot.engine.adapter import OPS, SAMPLE
 from axis_forms import AxisSettings, ChangeAfter, EditAction
 from axis_live import LiveJob
-from axis_map import BattleMap
+from arkdot.editor.map_view import BattleMap
 from arkdot.engine.install import RUNTIME
 from arkdot.plan.timing import adjust, compile_editor, describe, has_negative, local_reason
 from arkdot.plan.fees import edit_rows, fee_delta, move_rows, shift_rows, with_time
-from fee_strip import FeeStrip, TimingLabel, timing_button, update_arrows
+from arkdot.editor.fee_strip import FeeStrip, TimingLabel, timing_button, update_arrows
 from arkdot.operators.cards import match_cards
 from arkdot.desktop.theme import (
     MINT,
@@ -47,7 +47,7 @@ from arkdot.desktop.theme import (
     notice,
     row,
 )
-from timeline import Timeline
+from arkdot.editor.timeline import Timeline
 
 
 class TopBar(QWidget):
@@ -1003,7 +1003,7 @@ class AxisWindow(QWidget):
         Help(self).exec()
 
     def reference(self):
-        from axis_reference import Reference
+        from arkdot.editor.reference import Reference
 
         name = self.steps[self.index].name if self.steps else ""
         Reference(self, name).exec()
@@ -1154,7 +1154,7 @@ class AxisWindow(QWidget):
         self.background("正在读取画面…", lambda: self.engine.read_picture(plan, path, details=True), present)
 
     def show_squad(self):
-        from axis_reference import Reference
+        from arkdot.editor.reference import Reference
 
         if self.squad_names:
             Reference(self, squad=self.squad_names).exec()

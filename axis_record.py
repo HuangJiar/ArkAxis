@@ -19,7 +19,7 @@ from arkdot.engine.adapter import FACES, OPS
 from axis_forms import EditAction, checked, complete, field_row, form, number
 from arkdot.plan.timing import adjust, compile_editor, describe, pretty
 from arkdot.plan.fees import fee_delta, shift_rows, with_time
-from fee_strip import FeeStrip, timing_button, update_arrows
+from arkdot.editor.fee_strip import FeeStrip, timing_button, update_arrows
 from arkdot.desktop.overlay import OVERLAY
 from arkdot.recording.gestures import Options
 from arkdot.desktop.theme import (

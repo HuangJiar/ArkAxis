@@ -21,7 +21,7 @@ from arkdot.appdata import DATA, PLANS, read_json, save_json
 from arkdot.engine.adapter import OPS
 from axis_forms import complete
 from axis_live import RUNS
-from axis_map import CardStrip, qt_image
+from arkdot.editor.map_view import CardStrip, qt_image
 from arkdot.engine.install import RUNTIME
 from arkdot.desktop.theme import (
     MINT,
