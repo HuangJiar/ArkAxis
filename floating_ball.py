@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QToolTip, QWidget
 
 from arkdot.appdata import maa_root, preferences, remember
 from arkdot.desktop.overlay import OVERLAY, Launcher
-from result_panel import ResultPanel
+from arkdot.recruitment.results import ResultPanel
 from arkdot.desktop.theme import MINT, TEXT, Task, apply_theme, guarded, icon, mark, notice
 
 TITLE = "方舟助手 · 浮窗"
@@ -46,7 +46,7 @@ class ScanWorker(QObject):
     def prepare(self):
         # Import the native vision libraries here so the shortcut appears immediately.
         try:
-            from recognition import Scanner
+            from arkdot.recruitment.recognition import Scanner
 
             self.scanner = Scanner(self.maa_dir)
             self.scanner.warm_up()
@@ -58,10 +58,10 @@ class ScanWorker(QObject):
     @Slot()
     def scan(self):
         try:
-            from recognition import capture_client, capture_screen
+            from arkdot.recruitment.recognition import capture_client, capture_screen
 
             if self.scanner is None:
-                from recognition import Scanner
+                from arkdot.recruitment.recognition import Scanner
 
                 self.scanner = Scanner(self.maa_dir)
             # Always start with the desktop. When only the client surface worked,

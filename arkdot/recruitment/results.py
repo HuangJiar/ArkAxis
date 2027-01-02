@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from arkdot.desktop.overlay import Overlay
-from recruitment import Recommendation, Recruitment
+from arkdot.recruitment.pool import Recommendation, Recruitment
 from arkdot.desktop.theme import MUTED, STARS, action, label
 
 

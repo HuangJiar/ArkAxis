@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from arkdot.appdata import ROOT, maa_path, maa_root
-from recruitment import Recruitment
+from arkdot.recruitment.pool import Recruitment
 
 # The names here are a transcription of the charts, never an alternative recruitment pool.
 FOUR = """

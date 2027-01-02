@@ -14,7 +14,7 @@ import mss
 import numpy as np
 import onnxruntime as ort
 
-from recruitment import Recruitment
+from arkdot.recruitment.pool import Recruitment
 
 Box = tuple[int, int, int, int]
 

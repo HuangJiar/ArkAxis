@@ -31,8 +31,8 @@ from axis_window import AxisWindow
 from floating_ball import FloatingBall
 from arkdot.desktop.overlay import Launcher
 from arkdot.desktop.preferences import Preferences
-from recognition import Scanner
-from result_panel import ChoiceRow, ResultPanel
+from arkdot.recruitment.recognition import Scanner
+from arkdot.recruitment.results import ChoiceRow, ResultPanel
 from arkdot.desktop.theme import apply_theme, font
 
 MAA = appdata.maa_root(appdata.maa_path())
@@ -167,7 +167,7 @@ class TestRecruit(unittest.TestCase):
         self.assertIsInstance(ball.panel, Launcher)
         self.assertLessEqual(ball.width(), 50)
         with patch(
-            "recognition.capture_screen", return_value=(recruit_sample(), {"left": 0, "top": 0}, None)
+            "arkdot.recruitment.recognition.capture_screen", return_value=(recruit_sample(), {"left": 0, "top": 0}, None)
         ):
             push(ball.panel, "公招识别")
             wait_for(lambda: not ball.busy)
@@ -220,9 +220,9 @@ class TestRecruit(unittest.TestCase):
         rect = {"left": 0, "top": 0}
         bad = (np.zeros_like(good), rect, (0, 0, 1280, 720))
         with (
-            patch("recognition.capture_screen", side_effect=[bad, (good, rect, None)]) as full,
+            patch("arkdot.recruitment.recognition.capture_screen", side_effect=[bad, (good, rect, None)]) as full,
             patch(
-                "recognition.capture_client",
+                "arkdot.recruitment.recognition.capture_client",
                 side_effect=[(good, rect, None), (good, {"left": -1280, "top": 0}, None), None],
             ) as client,
         ):

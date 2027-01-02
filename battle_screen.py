@@ -30,7 +30,7 @@ class PreBattle:
 
 @lru_cache(maxsize=1)
 def _scanner(root):
-    from recognition import Scanner
+    from arkdot.recruitment.recognition import Scanner
 
     model = Scanner(root)
     model.warm_up()

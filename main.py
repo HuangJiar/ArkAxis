@@ -24,7 +24,7 @@ def main() -> int:
     args.maa_dir = maa_root(args.maa_dir)
 
     if args.image:
-        from recognition import Scanner
+        from arkdot.recruitment.recognition import Scanner
 
         pool, panels = Scanner(args.maa_dir).read_image(args.image)
         if not panels:
