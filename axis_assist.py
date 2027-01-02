@@ -8,7 +8,7 @@ from app_session import authorized
 from assist_timing import describe_action, time_label
 from axis_forms import field_row, form
 from axis_record import DockStrip
-from battle_trial import current_ticket
+from arkdot.battle.trial import current_ticket
 from cost_replay import compile_replay
 from step_timing import parse_time
 from arkdot.desktop.theme import (
@@ -33,7 +33,7 @@ def inspect_entry(engine, allow_formation):
     import win32process
 
     from arkdot.battle.clock import read_hud
-    from battle_screen import squad_layout
+    from arkdot.battle.screen import squad_layout
 
     hwnd = engine.pc.game()
     pid = win32process.GetWindowThreadProcessId(hwnd)[1]

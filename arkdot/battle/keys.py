@@ -3,7 +3,7 @@
 from contextlib import contextmanager
 import time
 
-from battle_trial import require
+from arkdot.battle.trial import require
 
 
 # Only inspect keys that conflict with the game gesture, after foreground validation.

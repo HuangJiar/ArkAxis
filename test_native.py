@@ -9,9 +9,9 @@ from axis_assist import inspect_entry
 from axis_audit import audit
 from axis_live import native_recording
 from arkdot.battle.clock import Mode
-from battle_keys import BattleKeys
+from arkdot.battle.keys import BattleKeys
 from battle_native import NativePlay
-from battle_trial import current_ticket
+from arkdot.battle.trial import current_ticket
 from cost_replay import compile_replay
 from test_assist import opening
 from test_battle import wait_plan
@@ -100,15 +100,15 @@ class NativeControlTests(unittest.TestCase):
         with (
             patch("win32process.GetWindowThreadProcessId", return_value=(0, 13)),
             patch("arkdot.battle.clock.read_hud", return_value=None),
-            patch("battle_screen.squad_layout", side_effect=[None, None, True]),
-            patch("battle_trial.squad_layout", return_value=True),
-            patch("battle_trial.prebattle", side_effect=[a, b, b]),
+            patch("arkdot.battle.screen.squad_layout", side_effect=[None, None, True]),
+            patch("arkdot.battle.trial.squad_layout", return_value=True),
+            patch("arkdot.battle.trial.prebattle", side_effect=[a, b, b]),
             patch("time.sleep"),
         ):
             ticket = inspect_entry(engine, True)["formation"]
         self.assertEqual(ticket, dict(window=22, pid=13, members=list(b.members), kind=b.kind))
         self.assertEqual(io.grab.call_count, 6)
-        with patch("battle_trial.squad_layout", return_value=None), patch("time.sleep"):
+        with patch("arkdot.battle.trial.squad_layout", return_value=None), patch("time.sleep"):
             with self.assertRaisesRegex(RuntimeError, "未能连续确认"):
                 current_ticket(engine, io)
 
@@ -124,7 +124,7 @@ class NativeControlTests(unittest.TestCase):
         from threading import Event
 
         from axis_live import old_editor_session
-        from battle_trial import Trial
+        from arkdot.battle.trial import Trial
 
         doc = opening()
         doc["actions"][3]["at"] = dict(dp=-1, tick=48)

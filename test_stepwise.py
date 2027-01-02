@@ -625,7 +625,7 @@ class StepLogic(unittest.TestCase):
 
     def test_f2_during_fee_wait_does_not_claim_an_action_was_interrupted(self):
         import pc
-        from battle_keys import BattleKeys
+        from arkdot.battle.keys import BattleKeys
 
         s = self.create(wait_plan(30, 0))
         self.pointer.return_value.strokes = 0

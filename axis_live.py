@@ -108,7 +108,7 @@ def signed_cost_guard():
     from hud import Reader
 
     from arkdot.battle.clock import hud_view, minus_sign, obscured_scale, read_hud
-    from battle_screen import squad_layout
+    from arkdot.battle.screen import squad_layout
 
     class GuardedReader(Reader):
         @staticmethod
@@ -212,7 +212,7 @@ def run_authorized(payload, log, request, *, targets=None):
     import win32api
     import win32event
 
-    from battle_trial import wait_ready
+    from arkdot.battle.trial import wait_ready
 
     lock = win32event.CreateMutex(None, False, r"Local\ArkAxisSingleLive")
     running = win32api.GetLastError() == 183
@@ -296,7 +296,7 @@ def run_job(folder, *, check=False, trial=False, automatic=False):
             if check or (folder / "stop").exists():
                 log("开局测试未启动。")
                 return 1
-            from battle_trial import run_trial
+            from arkdot.battle.trial import run_trial
 
             return run_trial(read_json(folder / "trial-request.json"), log)
 

@@ -390,7 +390,7 @@ class AssistLogic(unittest.TestCase):
         with (
             patch("win32process.GetWindowThreadProcessId", return_value=(123, 17)),
             patch("arkdot.battle.clock.read_hud", return_value=None),
-            patch("battle_screen.squad_layout", return_value=True),
+            patch("arkdot.battle.screen.squad_layout", return_value=True),
             patch("axis_assist.current_ticket", return_value=ticket) as get,
         ):
             self.assertNotIn("formation", inspect_entry(engine, False))

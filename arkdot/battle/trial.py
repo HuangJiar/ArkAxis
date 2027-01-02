@@ -9,7 +9,7 @@ import numpy as np
 
 from arkdot.appdata import save_json
 from arkdot.battle.clock import HudReader, controls, hud_view
-from battle_screen import prebattle, squad_layout
+from arkdot.battle.screen import prebattle, squad_layout
 from arkdot.operators.cards import match_cards
 
 

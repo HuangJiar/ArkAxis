@@ -171,7 +171,7 @@ class TrialDialog(Dialog):
 
 def main():
     from axis_engine import Axis
-    from battle_trial import current_ticket
+    from arkdot.battle.trial import current_ticket
     from arkdot.desktop.theme import notice
 
     app = QApplication([])

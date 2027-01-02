@@ -14,7 +14,7 @@ import numpy as np
 
 from arkdot import appdata
 from axis_preview import LocalPreview, steps_for
-from battle_screen import (
+from arkdot.battle.screen import (
     PreBattle,
     confirm_squad,
     level_from_text,
@@ -185,11 +185,11 @@ class CoverageTests(unittest.TestCase):
         im = np.zeros((1080, 1920, 3), np.uint8)
         im[957:1020, 1595:1866] = (190, 130, 0)
         with patch(
-            "battle_screen._lines", return_value=["OPERATIONOF-7", "OF-7", "一锤定音", "一锤定音", "开始行动"]
+            "arkdot.battle.screen._lines", return_value=["OPERATIONOF-7", "OF-7", "一锤定音", "一锤定音", "开始行动"]
         ):
             self.assertEqual(prebattle(e, im), p)
         self.assertIsNone(prebattle(e, im[:720]))
-        with patch("battle_screen._lines", return_value=["可露希尔"] * 3 + [""] * 33):
+        with patch("arkdot.battle.screen._lines", return_value=["可露希尔"] * 3 + [""] * 33):
             s = prebattle(e, formation(e))
             self.assertEqual(s, PreBattle("行动编队", members=("可露希尔",)))
             self.assertEqual(confirm_squad(s, PreBattle("行动编队", members=("忍冬",))).members, ())

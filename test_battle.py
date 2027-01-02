@@ -18,8 +18,8 @@ import axis_live
 from axis_live import signed_cost_guard
 from axis_preview import steps_for
 from arkdot.battle.clock import HudReader, Mode, Reading, obscured_scale, read_hud
-from battle_screen import panel_identity, panel_patches
-from battle_trial import Trial
+from arkdot.battle.screen import panel_identity, panel_patches
+from arkdot.battle.trial import Trial
 from cost_replay import Replay, compile_replay, preflight
 from arkdot.operators.cards import match_cards
 from record_session import InputSampler
@@ -182,7 +182,7 @@ class ReplayTests(unittest.TestCase):
         log = Mock()
         with (
             patch.object(pc, "Client", return_value=io) as client,
-            patch("battle_trial.wait_ready") as ready,
+            patch("arkdot.battle.trial.wait_ready") as ready,
             patch.object(runner, "watch_stop"),
             patch.object(runner, "run") as original,
             patch.object(runner, "prepare_battle", return_value=doc),
@@ -290,8 +290,8 @@ class OF7Tests(unittest.TestCase):
     def test_squad_to_pause_with_the_real_stills_and_mock_input(self):
         import pc
 
-        from battle_screen import prebattle
-        from battle_trial import current_ticket
+        from arkdot.battle.screen import prebattle
+        from arkdot.battle.trial import current_ticket
 
         folder = appdata.ROOT / ".venv"
         required = ("of7-ready", "of7-check", "of7-actual", "of7-finalstate")
@@ -311,8 +311,8 @@ class OF7Tests(unittest.TestCase):
         io.press.side_effect = pause
         with (
             patch.object(pc, "Client", return_value=io),
-            patch("battle_trial.click_start", side_effect=enter) as start,
-            patch("battle_trial.wait_ready"),
+            patch("arkdot.battle.trial.click_start", side_effect=enter) as start,
+            patch("arkdot.battle.trial.wait_ready"),
         ):
             ticket = current_ticket(self.engine)
             self.assertCountEqual(ticket["members"], self.names)

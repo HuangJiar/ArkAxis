@@ -227,11 +227,11 @@ class BattleTake:
             self.gap()
         self.latest = s
         if image is not None and self.start and self.start[0][1] >= 0.815 and s.at - self.press_time >= 0.16:
-            from battle_screen import panel_patches
+            from arkdot.battle.screen import panel_patches
 
             self.drag_labels = panel_patches(image, s.ui_scale)
         if image is not None and self.field and s.mode.speed == 0.2 and not s.mode.aiming:
-            from battle_screen import panel_patches
+            from arkdot.battle.screen import panel_patches
 
             self.field_labels = panel_patches(image, s.ui_scale)
         if image is not None and s.at >= self.next_strip:
@@ -455,7 +455,7 @@ class BattleTake:
         choices = ()
         label, skill = "", None
         if event.labels:
-            from battle_screen import panel_identity
+            from arkdot.battle.screen import panel_identity
 
             try:
                 label, skill = panel_identity(self.engine.paths.RESOURCE.parent, event.labels)

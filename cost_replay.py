@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from axis_timing import describe, preview, restore_timings
 from arkdot.battle.clock import read_hud
-from battle_trial import require
+from arkdot.battle.trial import require
 from arkdot.operators.catalog import canonical, lookup
 
 
@@ -385,7 +385,7 @@ class Replay:
         import cards
         import paths
 
-        from battle_screen import _lines, panel_identity, panel_patches
+        from arkdot.battle.screen import _lines, panel_identity, panel_patches
 
         step = target.step
         patches = panel_patches(im, r.ui_scale)

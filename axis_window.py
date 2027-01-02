@@ -1163,7 +1163,7 @@ class AxisWindow(QWidget):
         if not self.ensure_ready() or self.reading:
             return
         from axis_trial import TrialDialog
-        from battle_trial import current_ticket
+        from arkdot.battle.trial import current_ticket
 
         def present(request):
             dialog = TrialDialog(self, self.engine, request)

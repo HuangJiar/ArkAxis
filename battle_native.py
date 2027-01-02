@@ -2,8 +2,8 @@
 
 import time
 
-from battle_keys import BattleKeys
-from battle_trial import require
+from arkdot.battle.keys import BattleKeys
+from arkdot.battle.trial import require
 
 
 def piece_on_tile(image, xy, *, paused):
