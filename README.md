@@ -2,6 +2,8 @@
 
 Windows 桌面浮窗，整合国服明日方舟 PC 端的公招识别和 [ArkAxis 操作轴](https://github.com/HuangJiar/ArkAxis/tree/f7b34d1cae1d264d66e2525f90208e2bdac350de)。
 
+[查看全部文件的用途和旧路径](docs/文件索引.md) · [启动与安装](#资源和安装) · [跟轴与接管](#局中接管与跟轴提示)
+
 在 Windows x64 上安装带 Tcl/Tk 和 pip 的 64 位 Python 3.13 或 3.14，解压 [MAA](https://github.com/MaaAssistantArknights/MaaAssistantArknights/releases/latest)。双击 **Start-RecruitDot.cmd**，首次启动时自动创建虚拟环境并安装依赖。启动后显示一个可拖动的半透明浮窗。在设置中选择包含 `resource` 的 MAA 目录，首次打开操作轴时按提示安装引擎。
 
 个人快捷方式、操作轴、运行记录和实机截图保存在本地。换电脑后可另行迁移需要的方案，使用上面的启动脚本重新初始化。
@@ -162,6 +164,17 @@ Windows 桌面浮窗，整合国服明日方舟 PC 端的公招识别和 [ArkAxi
 - 进入「更多 → ArkAxis 原版执行 · AFA」，选择从头执行或从选中步骤续打，核对计划并确认执行。普通启动时 Windows 可能要求本次授权。默认切回游戏后自动开始。若关闭「更多 → 原版执行授权后自动开始」，切回游戏后按 F8 再开始。**F10 急停**。续打从关内暂停开始，继承之前的部署和选点，遇到逻辑帧步骤会在该步前停止。再部署计时要求关内已经显示冷却读数。
 - 执行时上方小提示条显示进度并允许点击穿透。请勿移动鼠标。停止后核对战斗暂停状态和最后一步结果。运行记录可能包含截图，请在分享前检查隐私信息。
 - 每条轴可单独勾选接入[外部费用尺](https://github.com/ZeroAd-06/ArknightsCostBarRuler/releases/tag/v2.3.2)。选择相同的游戏窗口、合适的校准档和从 0 起算的刻度，执行期间不要调整或重置。普通画面计时无需启动该工具。
+
+## 代码目录
+
+| 路径 | 内容 |
+| --- | --- |
+| [main.py](main.py)、`Start-*.cmd` | 桌面启动和命令行入口 |
+| [arkdot/desktop](docs/文件索引.md#桌面浮窗)、[recruitment](docs/文件索引.md#公开招募)、[operators](docs/文件索引.md#干员与召唤物) | 浮窗、公招和干员资料 |
+| [arkdot/editor](docs/文件索引.md#操作轴编辑器)、[plan](docs/文件索引.md#操作轴数据)、[engine](docs/文件索引.md#arkaxis-引擎) | 编辑器、时机换算和引擎适配 |
+| [arkdot/battle](docs/文件索引.md#战斗画面与控制)、[recording](docs/文件索引.md#手动录制)、[assist](docs/文件索引.md#跟轴与接管) | 战斗画面、录制、跟轴和接管 |
+| [tools](docs/文件索引.md#维护工具)、[tests](docs/文件索引.md#自动化测试) | 数据维护、窗口自检和回归测试 |
+| [data](data/README.md)、[docs](docs/文件索引.md) | 离线资料、核对报告、界面示例和逐文件说明 |
 
 ## 资源和安装
 
