@@ -1,0 +1,9 @@
+PySide6-Essentials==6.11.3
+numpy>=2.0,<3
+opencv-python-headless>=4.10,<6
+onnxruntime==1.27.0
+mss==10.1.0
+maafw==6.0.0
+pywin32==312
+wsproto==1.2.0
+Pillow>=12,<14

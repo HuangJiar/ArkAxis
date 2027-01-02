@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.arkdot/
+.ruff_cache/
+.pytest_cache/
+*.py[cod]
+*.lnk
+*.log
+.env
+.env.*
+!.env.example
+
+# Private playthrough notes reference local captures, plans and run IDs.
+/data/OF-7实测.md
+/data/OF-7原生实测明细.md

@@ -1,0 +1,30 @@
+{
+  "commit": "f7b34d1cae1d264d66e2525f90208e2bdac350de",
+  "files": {
+    "README.md": "74487d9febf9948a6e44f07ee4800c064f25ba78ea81e76761e871489fdb5a7f",
+    "assets/avatars/index.npz": "e3535b9c9f5490cf9ec6e52fe9e57b9f8b6435786331afd949c3d84f542d2d45",
+    "assets/avatars/manifest.json": "685df2927dcf28cf5bc5f282e835dd3429d207bd5117978453f3a1753d0e3f44",
+    "bridge.py": "d0557e347f05542732c6e72531a8ddae4e9b9c1bbb4567a37376be802b3746ce",
+    "card_manager.py": "bacf8a99c5bd59c5ffd8651dc12135638f96901e33a288ce4635ab1436e933a2",
+    "cards.py": "27ea503ea5689d2dbca20c1f124b00cf16f37f601befdab7844713aee1d648ec",
+    "config/maa_option.json": "1621c5c904590615cfa20bff14c6b4f539df8f56450573e13328177197b37502",
+    "cooldown.npy": "986bd2b47e39cd405466914e8c8438a892515ba3137c5a9a17d62240e8c364fa",
+    "cooldown.py": "3076d78a9c63054ae8f74bab9dfa842942488e13151e75c6a75bbe046d41e1c1",
+    "costbar.py": "2406844f188102014fe9d29374c8a88bde51524983f21f30c9115f2a0292fb44",
+    "digits.npy": "0a39ec87e740dd5dea4603beb03395351d4cc6591775e1a79d48cae367b575a3",
+    "effect.py": "ccb2d80d90dba73818557582f9b4e139fe92d5616b5f9e964568af944ab053ba",
+    "extract_avatars.py": "135073fddf82b3b23632e17bd04528926de0442d222e2beeee5e995a62d0b0e0",
+    "hud.py": "4cce012811f7ad39f916a895d06311954c6d3065915a06bd51e81d685cff60e5",
+    "paths.py": "41df59bb59c24b5d74c9219d2d8af0c43ec2cb7e437f19520c45bc6d63075449",
+    "pc.py": "1db61ec6406535329397d255f0d3d53dd3c3b976652f55d20b7bba537394c10c",
+    "plan.py": "fdb4b2e7fc78f8972e430ef1669e4ecbb8aff8dab294b3014cef9ab7e3cdd1ca",
+    "plans/practice.json": "a02ffd78e9fcc8d875209272b47f435c39eb63d71f0ce233d09d4fe73381145f",
+    "portraits.py": "7509ee1ccbc4269b50a7ac00e66c56365427176f56f6ce6f018bffc1b0bc498d",
+    "recovery.py": "a61f490c59e604bcc7ee7e46b277f95e9c35cb8deaa2282393de6e322a8adfd2",
+    "ruler.py": "71c7474b1e370faff85123dee40dd2de6212375b9599c99dbf8a4a05ed2fac0b",
+    "runner.py": "6f16972db848698dff1619baf908f86d49840f3dbb7ce8853eb7ed2898f15977",
+    "settings_ui.py": "aa4ca50d5dcc2ec758388a4a5206c96e5f88aaeaf1f57c250e1679ea6c6ccaba",
+    "studio.py": "74bbda549b7584449a744ac8eef85cc1344456a57446fcd79a6f818fd766c465",
+    "使用说明.txt": "3c899e591ee47c034bb67f5c7b2dba3a097e9e4e5acb9af6adf902b40edf42df"
+  }
+}
