@@ -11,7 +11,7 @@ import win32process
 from PySide6.QtCore import QThread, Signal
 
 from arkdot.battle.capture import BattleCapture
-from recording import BattleTake
+from arkdot.recording.gestures import BattleTake
 
 _key_state = ctypes.WinDLL("user32", use_last_error=True).GetAsyncKeyState
 _key_state.argtypes = (ctypes.c_int,)

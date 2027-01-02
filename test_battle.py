@@ -22,8 +22,8 @@ from arkdot.battle.screen import panel_identity, panel_patches
 from arkdot.battle.trial import Trial
 from arkdot.battle.replay import Replay, compile_replay, preflight
 from arkdot.operators.cards import match_cards
-from record_session import InputSampler
-from recording import BattleTake, Options
+from arkdot.recording.session import InputSampler
+from arkdot.recording.gestures import BattleTake, Options
 from test_recording import MAA, Axis, panel
 
 FIRST = appdata.ROOT / ".venv" / "of7-session"

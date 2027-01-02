@@ -5,8 +5,8 @@ import time
 from dataclasses import replace
 
 from arkdot.operators.catalog import canonical
-from record_session import Game, InputSampler, button_down
-from recording import BattleTake, Options
+from arkdot.recording.session import Game, InputSampler, button_down
+from arkdot.recording.gestures import BattleTake, Options
 
 
 class ManualGame(Game):

@@ -32,8 +32,8 @@ from axis_window import AxisWindow
 from arkdot.battle.clock import HudReader, Mode, Rate, RateProbe, Reading, controls
 from floating_ball import FloatingBall
 from arkdot.operators.catalog import lookup, rate_options, roster, search
-from record_session import Game, InputSampler
-from recording import BattleTake, Options, direction
+from arkdot.recording.session import Game, InputSampler
+from arkdot.recording.gestures import BattleTake, Options, direction
 from test_app import APP, MAA, wait_for
 
 FIXTURES = appdata.ROOT / ".venv/ruler-samples/crates/ruler-core/tests/fixtures"
@@ -409,8 +409,8 @@ class GestureTests(unittest.TestCase):
         g.client = None
         g.engine = Mock()
         with (
-            patch("record_session.gui.IsWindow", return_value=True),
-            patch("record_session.gui.GetForegroundWindow", return_value=456),
+            patch("arkdot.recording.session.gui.IsWindow", return_value=True),
+            patch("arkdot.recording.session.gui.GetForegroundWindow", return_value=456),
         ):
             self.assertIsNone(g.grab())
         g.engine.pc.Client.assert_not_called()
@@ -443,7 +443,7 @@ class GestureTests(unittest.TestCase):
 
     def test_button_sampler_reads_only_high_bit(self):
         g = object.__new__(Game)
-        with patch("record_session._key_state", side_effect=[-32768, 1, 32769, 0, 1, 0x8000]):
+        with patch("arkdot.recording.session._key_state", side_effect=[-32768, 1, 32769, 0, 1, 0x8000]):
             self.assertEqual(g.buttons(), (True, False, True, False))
             self.assertEqual(g.panel_keys(), (False, True))
 
@@ -473,13 +473,13 @@ class GestureTests(unittest.TestCase):
         g = object.__new__(Game)
         g.active = lambda: True
         sampler = InputSampler(g, Event())
-        with patch("record_session._key_state", side_effect=denied):
+        with patch("arkdot.recording.session._key_state", side_effect=denied):
             sampler.run()
         self.assertTrue(sampler.stop.is_set())
         self.assertIn("错误 5", sampler.error)
         self.assertEqual(sampler.inputs, 0)
         # Last error can still hold 5 after a previous, unrelated call.
-        with patch("record_session._key_state", return_value=0):
+        with patch("arkdot.recording.session._key_state", return_value=0):
             self.assertEqual(g.buttons(), (False, False, False, False))
 
     def test_game_token_denied_or_elevated_requires_authorization(self):
@@ -589,8 +589,8 @@ class GuiTests(unittest.TestCase):
         with (
             patch.object(self.engine.pc, "game", return_value=1234),
             patch("app_session.recording_permission", return_value="需要管理员权限"),
-            patch("record_session.Game", return_value=Mock(h=1234)),
-            patch("record_session.RecordJob") as job,
+            patch("arkdot.recording.session.Game", return_value=Mock(h=1234)),
+            patch("arkdot.recording.session.RecordJob") as job,
             patch("app_session.authorized", return_value=False),
             patch("app_session.DATA", self.root),
             patch("app_session.launch", return_value=False) as start,

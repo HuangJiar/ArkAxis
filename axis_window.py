@@ -1206,7 +1206,7 @@ class AxisWindow(QWidget):
 
     def begin_record(self, options, game=None):
         from axis_record import RecordStrip
-        from record_session import Game, RecordJob
+        from arkdot.recording.session import Game, RecordJob
 
         if not self.ensure_ready() or self.reading:
             return
