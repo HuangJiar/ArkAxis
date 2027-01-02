@@ -25,7 +25,7 @@ import arkdot.session as app_session
 from arkdot.engine.adapter import Axis
 from arkdot.editor.forms import EditAction
 from axis_live import signed_cost_guard
-from axis_record import RecordStrip, Review, Setup
+from arkdot.recording.panel import RecordStrip, Review, Setup
 from arkdot.editor.reference import Reference
 from arkdot.plan.timing import adjust, compile_editor, describe
 from axis_window import AxisWindow
@@ -951,7 +951,7 @@ class GuiTests(unittest.TestCase):
         self.addCleanup(v.deleteLater)
         a = dict(take.rows[0].action, _dp_delta=5)
         original = deepcopy(take.plan())
-        with patch("axis_record.EditAction") as form:
+        with patch("arkdot.recording.panel.EditAction") as form:
             form.return_value.item = a
             form.return_value.exec.return_value = True
             v.edit()

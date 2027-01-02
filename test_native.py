@@ -5,7 +5,7 @@ from copy import deepcopy
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from axis_assist import inspect_entry
+from arkdot.assist.panel import inspect_entry
 from arkdot.plan.audit import audit
 from axis_live import native_recording
 from arkdot.battle.clock import Mode
@@ -131,7 +131,7 @@ class NativeControlTests(unittest.TestCase):
         self.assertTrue(native_recording(doc, {"window": 22}))
         io = SimpleNamespace(h=22, pid=13, write=True)
         entry = dict(window=22, pid=13, formation={"kind": "编队", "members": ["可露希尔"]})
-        with patch("axis_assist.inspect_entry", return_value=entry):
+        with patch("arkdot.assist.panel.inspect_entry", return_value=entry):
             obj = old_editor_session(io, doc, compile_replay(doc, native=True), Mock(), Event())
         self.assertTrue(obj.use_native)
         self.assertEqual(obj.formation, entry["formation"])

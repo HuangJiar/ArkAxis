@@ -187,7 +187,7 @@ def old_editor_session(io, payload, targets, log, pressed):
     import plan
     import portraits
 
-    from axis_assist import inspect_entry
+    from arkdot.assist.panel import inspect_entry
     from arkdot.assist.controller import Assistant, Controls
 
     engine = SimpleNamespace(pc=pc, paths=paths, plan=plan, hud=hud, portraits=portraits)

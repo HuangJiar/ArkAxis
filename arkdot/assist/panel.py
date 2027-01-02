@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QSizePolicy
 from arkdot.session import authorized
 from arkdot.assist.cursor import describe_action, time_label
 from arkdot.editor.forms import field_row, form
-from axis_record import DockStrip
+from arkdot.recording.panel import DockStrip
 from arkdot.battle.trial import current_ticket
 from arkdot.battle.replay import compile_replay
 from arkdot.assist.timing import parse_time
@@ -318,8 +318,7 @@ class AssistStrip(DockStrip):
             gui = self.job.engine.pc.gui
             hwnd = self.job.options["window"]
             if (
-                gui.GetForegroundWindow()
-                in (0, int(editor.winId()), int(self.winId()), int(self.ball.winId()))
+                gui.GetForegroundWindow() in (0, int(editor.winId()), int(self.winId()), int(self.ball.winId()))
                 and gui.IsWindow(hwnd)
                 and gui.GetWindowText(hwnd) == "明日方舟"
                 and win32process.GetWindowThreadProcessId(hwnd)[1] == self.job.options["pid"]
@@ -347,11 +346,7 @@ class AssistStrip(DockStrip):
         timing = info.timing
         if self.stepwise and self.time_input:
             prefix = (
-                "已取 "
-                if timing.startswith("已取时")
-                else "已改 "
-                if timing.startswith("已改为")
-                else "目标 "
+                "已取 " if timing.startswith("已取时") else "已改 " if timing.startswith("已改为") else "目标 "
             )
             timing = prefix + self.time_input
         self.timing.setText(("对齐 " if info.adjusted else "") + timing)
@@ -369,22 +364,14 @@ class AssistStrip(DockStrip):
         self.advance.setText("F7 跳过" if review else "F7 完成")
         if self.stepwise:
             self.mode.setText("F1 连续" if info.continuous else "F1 逐步")
-            self.mode.setToolTip(
-                "当前连续，点击切换到逐步" if info.continuous else "当前逐步，点击切换到连续"
-            )
+            self.mode.setToolTip("当前连续，点击切换到逐步" if info.continuous else "当前逐步，点击切换到连续")
             self.mode.setEnabled(not self.editor and not finished)
             can_pick = (manual or info.capture_ready) and not finished and self.time_input is not None
             self.capture.setEnabled(can_pick)
             self.edit.setEnabled(manual and not finished and self.time_input is not None)
             self.nudge.setEnabled(manual and not finished)
             self.toggle.setText(
-                "F2 停止"
-                if info.auto
-                else "F2 开始"
-                if info.formation
-                else "F2 确认"
-                if review
-                else "F2 接管"
+                "F2 停止" if info.auto else "F2 开始" if info.formation else "F2 确认" if review else "F2 接管"
             )
             self.toggle.setEnabled(not self.editor and not finished and (info.auto or self.time_input != ""))
             self.toggle.setToolTip(

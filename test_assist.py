@@ -21,7 +21,7 @@ from arkdot.assist.cursor import (
     shifted,
     time_label,
 )
-from axis_assist import AssistDialog, AssistStrip, inspect_entry
+from arkdot.assist.panel import AssistDialog, AssistStrip, inspect_entry
 from arkdot.assist.controller import Assistant, Controls, Guide
 from arkdot.battle.clock import Mode
 from arkdot.battle.replay import Pointer, compile_replay
@@ -391,7 +391,7 @@ class AssistLogic(unittest.TestCase):
             patch("win32process.GetWindowThreadProcessId", return_value=(123, 17)),
             patch("arkdot.battle.clock.read_hud", return_value=None),
             patch("arkdot.battle.screen.squad_layout", return_value=True),
-            patch("axis_assist.current_ticket", return_value=ticket) as get,
+            patch("arkdot.assist.panel.current_ticket", return_value=ticket) as get,
         ):
             self.assertNotIn("formation", inspect_entry(engine, False))
             get.assert_not_called()

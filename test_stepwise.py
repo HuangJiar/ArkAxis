@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 from arkdot import appdata
 import axis_live
 from assist_job import last_cursor
-from axis_assist import AssistDialog
+from arkdot.assist.panel import AssistDialog
 from arkdot.assist.controller import Assistant, Controls
 from arkdot.battle.clock import Mode
 from arkdot.battle.replay import compile_replay

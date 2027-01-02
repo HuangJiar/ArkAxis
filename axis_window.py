@@ -1196,7 +1196,7 @@ class AxisWindow(QWidget):
             if self.reading:
                 self.status("请等待画面读取完成。", WARN)
             return
-        from axis_record import Setup
+        from arkdot.recording.panel import Setup
 
         dialog = Setup(self)
         if not self.recognized_stage:
@@ -1205,7 +1205,7 @@ class AxisWindow(QWidget):
             guarded(self, self.begin_record)(dialog.options)
 
     def begin_record(self, options, game=None):
-        from axis_record import RecordStrip
+        from arkdot.recording.panel import RecordStrip
         from arkdot.recording.session import Game, RecordJob
 
         if not self.ensure_ready() or self.reading:
@@ -1268,7 +1268,7 @@ class AxisWindow(QWidget):
     def review(self):
         if not self.last_take or not self.ensure_ready():
             return
-        from axis_record import Review
+        from arkdot.recording.panel import Review
 
         dialogue = Review(self, self.last_take)
         if dialogue.exec():
@@ -1311,7 +1311,7 @@ class AxisWindow(QWidget):
         if not self.ensure_ready() or self.reading:
             return
         from arkdot.session import authorized, restart_editor
-        from axis_assist import AssistDialog, inspect_entry
+        from arkdot.assist.panel import AssistDialog, inspect_entry
 
         def present(entry):
             if mode != "step" and not self.flexible:
@@ -1355,7 +1355,7 @@ class AxisWindow(QWidget):
         self.background("正在核对当前战斗…", lambda: inspect_entry(self.engine, mode == "start"), present)
 
     def begin_assist(self, options):
-        from axis_assist import AssistStrip
+        from arkdot.assist.panel import AssistStrip
 
         if not self.ensure_ready() or self.reading:
             return

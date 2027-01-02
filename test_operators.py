@@ -359,7 +359,7 @@ class OperatorUiTests(unittest.TestCase):
             patch.object(
                 win, "background", side_effect=lambda message, work, show: show(dict(status="暂停"))
             ),
-            patch("axis_assist.AssistDialog.exec", return_value=0) as prompt,
+            patch("arkdot.assist.panel.AssistDialog.exec", return_value=0) as prompt,
             patch.object(win, "begin_assist") as begin,
         ):
             for control in (win.cost_btn, win.resume_btn, win.run_btn):
