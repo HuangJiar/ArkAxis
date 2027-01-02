@@ -4,7 +4,7 @@
 def install(cooldown):
     if getattr(cooldown, "_scaled_cards", False):
         return
-    from operator_cards import image_scale
+    from arkdot.operators.cards import image_scale
 
     native_timers = cooldown.timers
     native_appearance = cooldown.appearance

@@ -10,8 +10,8 @@ from arkdot.engine.install import RUNTIME, verify
 from axis_timing import check_playable, has_negative, preview
 from battle_screen import confirm_squad, prebattle
 from fee_edits import fee_delta
-from operator_cards import install as install_operator_index
-from operator_cards import match_cards
+from arkdot.operators.cards import install as install_operator_index
+from arkdot.operators.cards import match_cards
 
 OPS = {
     "deploy": "部署",
@@ -54,7 +54,7 @@ def configure_modules(maa, options, *, write_config=False):
     install_operator_index(portraits)
     import cooldown
 
-    from scaled_cooldown import install as install_cooldown
+    from arkdot.engine.cooldown import install as install_cooldown
 
     install_cooldown(cooldown)
     bridge.ROOT = DATA

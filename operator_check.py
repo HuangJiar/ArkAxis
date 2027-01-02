@@ -14,7 +14,7 @@ from arkdot.appdata import ROOT, maa_path, maa_root, preferences
 from axis_engine import Axis
 from axis_preview import steps_for
 from cost_replay import compile_replay
-from operator_cards import match_cards, source_id
+from arkdot.operators.cards import match_cards, source_id
 from arkdot.operators.catalog import by_id, lookup, roster
 
 

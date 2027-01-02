@@ -21,7 +21,7 @@ from arkdot.battle.clock import HudReader, Mode, Reading, obscured_scale, read_h
 from battle_screen import panel_identity, panel_patches
 from battle_trial import Trial
 from cost_replay import Replay, compile_replay, preflight
-from operator_cards import match_cards
+from arkdot.operators.cards import match_cards
 from record_session import InputSampler
 from recording import BattleTake, Options
 from test_recording import MAA, Axis, panel

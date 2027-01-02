@@ -352,7 +352,7 @@ class Replay:
         import cards
         import portraits
 
-        from operator_cards import match_cards
+        from arkdot.operators.cards import match_cards
 
         step = target.step
         chip = self.plan.get("portraits", {}).get(step.name)
@@ -415,7 +415,7 @@ class Replay:
             # actually left a readable strip instead of accepting a failed drag.
             import portraits
 
-            from operator_cards import match_cards
+            from arkdot.operators.cards import match_cards
 
             for _ in range(4):
                 hits = match_cards(portraits, picture, scale=after.ui_scale)

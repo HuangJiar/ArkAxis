@@ -10,7 +10,7 @@ import numpy as np
 from arkdot.appdata import save_json
 from arkdot.battle.clock import HudReader, controls, hud_view
 from battle_screen import prebattle, squad_layout
-from operator_cards import match_cards
+from arkdot.operators.cards import match_cards
 
 
 def require(state, message):

@@ -502,7 +502,7 @@ class NativePlay:
         import cards
         import portraits
         from cost_replay import hover_check
-        from operator_cards import match_cards
+        from arkdot.operators.cards import match_cards
 
         step = target.step
         face = len(step.path) > 2

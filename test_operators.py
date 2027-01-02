@@ -21,7 +21,7 @@ from battle_screen import (
     prebattle,
     squad_name,
 )
-from operator_cards import match_cards, source_id
+from arkdot.operators.cards import match_cards, source_id
 from operator_check import strip_fixture, verify_roster
 from arkdot.operators.catalog import by_id, canonical, lookup, roster, search
 from test_recording import (
@@ -154,7 +154,7 @@ class CoverageTests(unittest.TestCase):
     def test_visible_card_binding_reuses_screen_results(self):
         from types import SimpleNamespace
 
-        from operator_cards import CardMatch
+        from arkdot.operators.cards import CardMatch
 
         e = self.engine
         step = SimpleNamespace(name="可露希尔", kind="deploy", path=[None])
