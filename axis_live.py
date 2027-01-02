@@ -107,7 +107,7 @@ def signed_cost_guard():
     import runner
     from hud import Reader
 
-    from battle_clock import hud_view, minus_sign, obscured_scale, read_hud
+    from arkdot.battle.clock import hud_view, minus_sign, obscured_scale, read_hud
     from battle_screen import squad_layout
 
     class GuardedReader(Reader):

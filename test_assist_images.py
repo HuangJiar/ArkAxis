@@ -12,7 +12,7 @@ import cv2 as cv
 
 from arkdot import appdata
 from battle_assist import Assistant, Controls
-from battle_clock import Mode, Reading
+from arkdot.battle.clock import Mode, Reading
 from cost_replay import compile_replay
 from manual_follow import Follower
 from test_battle import FIRST, LAST, frame
@@ -111,7 +111,7 @@ class ImageRegression(unittest.TestCase):
         import numpy as np
 
         from axis_audit import deployment_warnings
-        from battle_clock import read_hud
+        from arkdot.battle.clock import read_hud
 
         folder = appdata.DATA / "verification/OF-7/整费与部署/231106"
         frames = ["023-ok-1-1.jpg", "024-ok-1-2.jpg", "025-ok-1-3.jpg", "026-ok-1-5.jpg"]

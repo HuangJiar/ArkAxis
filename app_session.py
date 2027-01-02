@@ -121,7 +121,7 @@ def restart_editor(window, options=None, *, assist=None):
 
 
 def restore_editor(window, key):
-    from battle_clock import Rate
+    from arkdot.battle.clock import Rate
     from recording import Options, ReviewRow, Take
 
     path = handoff_path(key)

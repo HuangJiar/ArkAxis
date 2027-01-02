@@ -17,7 +17,7 @@ from arkdot import appdata
 import axis_live
 from axis_live import signed_cost_guard
 from axis_preview import steps_for
-from battle_clock import HudReader, Mode, Reading, obscured_scale, read_hud
+from arkdot.battle.clock import HudReader, Mode, Reading, obscured_scale, read_hud
 from battle_screen import panel_identity, panel_patches
 from battle_trial import Trial
 from cost_replay import Replay, compile_replay, preflight

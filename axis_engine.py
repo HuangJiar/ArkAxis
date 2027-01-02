@@ -193,7 +193,7 @@ class Axis:
         if not details:
             return image, self.describe(plan, image, live=not path)
         # The pre-battle panel and the in-level HUD occupy very different regions.
-        from battle_clock import obscured_scale, read_hud
+        from arkdot.battle.clock import obscured_scale, read_hud
 
         reading = read_hud(image)
         if reading is None and (covered := obscured_scale(image)):
@@ -220,7 +220,7 @@ class Axis:
         return prebattle(self, image)
 
     def describe(self, plan, image, live=False, *, check_page=True):
-        from battle_clock import HudReader
+        from arkdot.battle.clock import HudReader
 
         cd = self.plan.uses_cd(plan)
         cycle = self.ruler.plan_cycle(plan)
@@ -230,7 +230,7 @@ class Axis:
             else None
         )
         if reading is None:
-            from battle_clock import obscured_scale
+            from arkdot.battle.clock import obscured_scale
 
             if obscured_scale(image):
                 return "费用被遮挡  ·  移开光标后按 F5 重读"
@@ -277,7 +277,7 @@ class Axis:
             cycle if 2 <= cycle <= 180 and not cd and plan.get("clock") != "time" else 30
         )
         reader.ignore_bar = bool(plan.get("external_ruler") and not cd)
-        from battle_clock import hud_view
+        from arkdot.battle.clock import hud_view
 
         sample = reader.read(hud_view(image, reading.ui_scale if reading else 1.0))
         if sample and reading and reading.ui_scale != 1 and reading.mode.paused is not None:

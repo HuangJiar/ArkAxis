@@ -7,7 +7,7 @@ from math import hypot
 import cv2 as cv
 import numpy as np
 
-from battle_clock import BarProgress, HudReader, Rate, RateProbe, Reading
+from arkdot.battle.clock import BarProgress, HudReader, Rate, RateProbe, Reading
 from operator_cards import match_cards
 from arkdot.operators.catalog import cost_hint, lookup
 

@@ -29,7 +29,7 @@ from axis_record import RecordStrip, Review, Setup
 from axis_reference import Reference
 from axis_timing import adjust, compile_editor, describe
 from axis_window import AxisWindow
-from battle_clock import HudReader, Mode, Rate, RateProbe, Reading, controls
+from arkdot.battle.clock import HudReader, Mode, Rate, RateProbe, Reading, controls
 from floating_ball import FloatingBall
 from arkdot.operators.catalog import lookup, rate_options, roster, search
 from record_session import Game, InputSampler

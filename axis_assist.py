@@ -32,7 +32,7 @@ def inspect_entry(engine, allow_formation):
 
     import win32process
 
-    from battle_clock import read_hud
+    from arkdot.battle.clock import read_hud
     from battle_screen import squad_layout
 
     hwnd = engine.pc.game()

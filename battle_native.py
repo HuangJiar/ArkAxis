@@ -81,7 +81,7 @@ class NativePlay:
         Full-window frames still verify every paused state, card and panel.
         """
         import win32gui
-        from battle_capture import BattleCapture
+        from arkdot.battle.capture import BattleCapture
 
         if self.fallback:
             return self.read(predicate, message, timeout)

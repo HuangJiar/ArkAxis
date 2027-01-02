@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from assist_timing import Cursor, describe_action, progress_label, time_label
 from axis_audit import audit, deployment_warnings
-from battle_clock import read_hud
+from arkdot.battle.clock import read_hud
 from battle_trial import Trial, require
 from cost_replay import Pointer, Replay, compile_replay
 from arkdot.operators.catalog import lookup
@@ -274,7 +274,7 @@ class Assistant(Replay):
             self.publish(hint)
 
     def frame_reading(self, image):
-        from battle_clock import native_position
+        from arkdot.battle.clock import native_position
 
         reading = super().frame_reading(image)
         return native_position(reading) if self.use_native else reading

@@ -12,7 +12,7 @@ import axis_live
 from assist_job import last_cursor
 from axis_assist import AssistDialog
 from battle_assist import Assistant, Controls
-from battle_clock import Mode
+from arkdot.battle.clock import Mode
 from cost_replay import compile_replay
 from step_timing import input_text, parse_time, paused_time, retimed
 from test_app import APP, MAA, Axis, AxisWindow, FloatingBall, QTest, Qt, wait_for

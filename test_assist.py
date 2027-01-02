@@ -23,7 +23,7 @@ from assist_timing import (
 )
 from axis_assist import AssistDialog, AssistStrip, inspect_entry
 from battle_assist import Assistant, Controls, Guide
-from battle_clock import Mode
+from arkdot.battle.clock import Mode
 from cost_replay import Pointer, compile_replay
 from test_app import APP, MAA, Axis, AxisWindow, FloatingBall, Qt, wait_for
 from test_battle import sample, wait_plan
@@ -389,7 +389,7 @@ class AssistLogic(unittest.TestCase):
         ticket = dict(kind="行动编队", window=42, pid=17, members=["可露希尔"])
         with (
             patch("win32process.GetWindowThreadProcessId", return_value=(123, 17)),
-            patch("battle_clock.read_hud", return_value=None),
+            patch("arkdot.battle.clock.read_hud", return_value=None),
             patch("battle_screen.squad_layout", return_value=True),
             patch("axis_assist.current_ticket", return_value=ticket) as get,
         ):

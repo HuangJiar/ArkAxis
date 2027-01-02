@@ -10,7 +10,7 @@ import win32gui as gui
 import win32process
 from PySide6.QtCore import QThread, Signal
 
-from battle_capture import BattleCapture
+from arkdot.battle.capture import BattleCapture
 from recording import BattleTake
 
 _key_state = ctypes.WinDLL("user32", use_last_error=True).GetAsyncKeyState

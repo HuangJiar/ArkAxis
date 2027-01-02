@@ -285,7 +285,7 @@ def covered_score(portraits, band, name, center):
 
 
 def image_scale(image):
-    from battle_clock import read_hud
+    from arkdot.battle.clock import read_hud
 
     sample = read_hud(image)
     return sample.ui_scale if sample else 1.0

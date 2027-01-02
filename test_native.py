@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 from axis_assist import inspect_entry
 from axis_audit import audit
 from axis_live import native_recording
-from battle_clock import Mode
+from arkdot.battle.clock import Mode
 from battle_keys import BattleKeys
 from battle_native import NativePlay
 from battle_trial import current_ticket
@@ -99,7 +99,7 @@ class NativeControlTests(unittest.TestCase):
         b = SimpleNamespace(members=("风笛", "琴柳"), kind="行动编队")
         with (
             patch("win32process.GetWindowThreadProcessId", return_value=(0, 13)),
-            patch("battle_clock.read_hud", return_value=None),
+            patch("arkdot.battle.clock.read_hud", return_value=None),
             patch("battle_screen.squad_layout", side_effect=[None, None, True]),
             patch("battle_trial.squad_layout", return_value=True),
             patch("battle_trial.prebattle", side_effect=[a, b, b]),
@@ -403,7 +403,7 @@ class NativeControlTests(unittest.TestCase):
     def test_max_label_is_an_integer_boundary_never_a_pulse(self):
         from dataclasses import replace
         import numpy as np
-        from battle_clock import max_label, native_position
+        from arkdot.battle.clock import max_label, native_position
 
         bar = np.full((111, 242), 60, dtype=np.uint8)
         bar[98:106] = 146
