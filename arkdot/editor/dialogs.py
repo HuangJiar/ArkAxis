@@ -73,9 +73,7 @@ class PictureDialog(Dialog):
         self.band.clicked.connect(guarded(self, self.pick))
 
     def browse(self):
-        path, _ = QFileDialog.getOpenFileName(
-            self, "打开 16∶9 战斗截图", "", "截图 (*.png *.jpg *.jpeg *.bmp)"
-        )
+        path, _ = QFileDialog.getOpenFileName(self, "打开 16∶9 战斗截图", "", "截图 (*.png *.jpg *.jpeg *.bmp)")
         if path:
             self.read(Path(path))
 
@@ -312,9 +310,7 @@ class TimerReference(PictureDialog):
         self.name = entry(self.ref["name"] if self.ref else "", "可选标注，执行时按冷却卡外观识别")
         complete(self.name, self.engine.manager.names(self.win.plan))
         self.content.addWidget(self.name)
-        self.content.addWidget(
-            label("点击带框的红色倒计时数字。未指定时跟踪最右侧可识别的冷却卡。", 12, MUTED)
-        )
+        self.content.addWidget(label("点击带框的红色倒计时数字。未指定时跟踪最右侧可识别的冷却卡。", 12, MUTED))
         self.finish(self.apply, "确认参照", button("恢复最右侧", self.reset))
         self.preview()
 
@@ -620,9 +616,7 @@ class Help(Dialog):
             layout.addStretch()
             tabs.addTab(body, title)
         more = row()
-        more.addWidget(
-            button("ArkAxis 原版说明", lambda: os.startfile(str(RUNTIME / "使用说明.txt")), "open")
-        )
+        more.addWidget(button("ArkAxis 原版说明", lambda: os.startfile(str(RUNTIME / "使用说明.txt")), "open"))
         from PySide6.QtCore import QUrl
         from PySide6.QtGui import QDesktopServices
 

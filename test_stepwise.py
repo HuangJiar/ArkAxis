@@ -792,7 +792,7 @@ class StepUI(unittest.TestCase):
         self.assertFalse(w.step_btn.isEnabled())
 
     def test_edit_take_one_row_undo_and_recover_both_snapshots(self):
-        from axis_tools import Logs
+        from arkdot.editor.dialogs import Logs
 
         w = self.win
         w.list.setCurrentRow(1)
@@ -871,7 +871,7 @@ class StepUI(unittest.TestCase):
         w.undo()
         self.assertEqual(w.plan, before)
         self.assertEqual(w.index, 1)
-        with patch("axis_tools.RUNS", axis_live.RUNS):
+        with patch("arkdot.editor.dialogs.RUNS", axis_live.RUNS):
             for key, expected in (("draft", after), ("restore", before)):
                 d = Logs(w)
                 self.addCleanup(d.deleteLater)
@@ -906,7 +906,7 @@ class StepUI(unittest.TestCase):
             patch("pc.gui.IsWindow", return_value=False),
             patch("pc.gui.GetForegroundWindow", return_value=42),
             patch("pc.key", return_value=False),
-            patch("axis_window.PLANS", savedir),
+            patch("arkdot.editor.window.PLANS", savedir),
             patch("arkdot.assist.controller.read_hud", return_value=reading(0, 8, 17)),
             patch("arkdot.assist.timing.read_hud", return_value=reading(0, 8, 17)),
             patch.object(self.ball, "options", {}),
@@ -942,7 +942,7 @@ class StepUI(unittest.TestCase):
         self.assertIsNone(w.path)
         self.assertFalse(w.dirty)
         with (
-            patch("axis_window.PLANS", savedir),
+            patch("arkdot.editor.window.PLANS", savedir),
             patch.object(self.ball, "options", {}),
             patch.object(self.ball, "quit_tool") as quit_tool,
         ):

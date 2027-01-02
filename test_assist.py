@@ -505,7 +505,7 @@ class AssistUI(unittest.TestCase):
             appdata.save_json(self.root / name, opening())
         parent = QMenu(self.win)
         with (
-            patch("axis_window.PLANS", self.root),
+            patch("arkdot.editor.window.PLANS", self.root),
             patch.object(self.win, "load_plan") as load,
             patch.object(self.win, "execute") as run,
         ):
@@ -596,7 +596,7 @@ class AssistUI(unittest.TestCase):
             self.assertTrue(self.ball.isVisible())
 
     def test_recover_plan_snapshot_and_progress_is_undoable(self):
-        from axis_tools import Logs
+        from arkdot.editor.dialogs import Logs
 
         doc = opening()
         saved = deepcopy(doc)
@@ -604,7 +604,7 @@ class AssistUI(unittest.TestCase):
         job = axis_live.LiveJob(doc, MAA, {})
         axis_live.Journal(job.path)("停止 · 仍在运行")
         appdata.save_json(job.path / "progress.json", {"next": 2})
-        with patch("axis_tools.RUNS", axis_live.RUNS):
+        with patch("arkdot.editor.dialogs.RUNS", axis_live.RUNS):
             dialog = Logs(self.win)
             self.assertTrue(dialog.restore.isEnabled())
             dialog.restore.click()

@@ -349,7 +349,7 @@ class OperatorUiTests(unittest.TestCase):
         self.assertIn("S3", win.list.item(0).data(Qt.UserRole)[2])
         with (
             patch.object(self.engine.pc, "game", return_value=42),
-            patch("axis_window.notice", return_value=False) as ask,
+            patch("arkdot.editor.window.notice", return_value=False) as ask,
             patch.object(LiveJob, "launch") as launch,
         ):
             win.live(cost=True)

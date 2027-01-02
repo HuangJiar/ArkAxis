@@ -998,7 +998,7 @@ class AxisWindow(QWidget):
         menu.deleteLater()
 
     def help(self):
-        from axis_tools import Help
+        from arkdot.editor.dialogs import Help
 
         Help(self).exec()
 
@@ -1009,19 +1009,19 @@ class AxisWindow(QWidget):
         Reference(self, name).exec()
 
     def logs(self):
-        from axis_tools import Logs
+        from arkdot.editor.dialogs import Logs
 
         Logs(self).exec()
 
     def cards(self):
         if self.ensure_ready():
-            from axis_tools import Cards
+            from arkdot.editor.dialogs import Cards
 
             Cards(self).exec()
 
     def cooldown(self):
         if self.ensure_ready():
-            from axis_tools import TimerReference
+            from arkdot.editor.dialogs import TimerReference
 
             TimerReference(self).exec()
 
@@ -1033,7 +1033,7 @@ class AxisWindow(QWidget):
 
     def simulate(self):
         if self.ensure_ready():
-            from axis_tools import Simulation
+            from arkdot.editor.dialogs import Simulation
 
             guarded(self, lambda: Simulation(self).exec())()
 
@@ -1092,9 +1092,7 @@ class AxisWindow(QWidget):
         self.read_picture()
 
     def open_picture(self):
-        path, _ = QFileDialog.getOpenFileName(
-            self, "打开 16∶9 战斗截图", "", "截图 (*.png *.jpg *.jpeg *.bmp)"
-        )
+        path, _ = QFileDialog.getOpenFileName(self, "打开 16∶9 战斗截图", "", "截图 (*.png *.jpg *.jpeg *.bmp)")
         if path:
             self.read_picture(Path(path))
 
@@ -1162,7 +1160,7 @@ class AxisWindow(QWidget):
     def trial(self):
         if not self.ensure_ready() or self.reading:
             return
-        from axis_trial import TrialDialog
+        from arkdot.editor.trial_dialog import TrialDialog
         from arkdot.battle.trial import current_ticket
 
         def present(request):
@@ -1387,9 +1385,7 @@ class AxisWindow(QWidget):
     def assist_status(self, info):
         if self.assisting and self.sender() is self.job:
             self.strip.display(info)
-            self.status(
-                "    ·    ".join(filter(None, [info.timing, info.title, info.warning or info.status]))
-            )
+            self.status("    ·    ".join(filter(None, [info.timing, info.title, info.warning or info.status])))
 
     def end_assist(self):
         job, self.job = self.job, None
@@ -1497,9 +1493,7 @@ class AxisWindow(QWidget):
         self.live_steps = {}
         for i, raw in enumerate(plan["actions"], start):
             a = self.engine.studio.expand(raw)
-            self.live_steps[i] = (
-                f"{i}/{start + len(plan['actions']) - 1}  {OPS[a['op']]} {a['name']}".rstrip()
-            )
+            self.live_steps[i] = f"{i}/{start + len(plan['actions']) - 1}  {OPS[a['op']]} {a['name']}".rstrip()
         self.strip = LiveStrip(self.ball)
         self.strip.show()
         self.ball.close_panel()

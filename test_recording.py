@@ -28,7 +28,7 @@ from arkdot.engine.live import signed_cost_guard
 from arkdot.recording.panel import RecordStrip, Review, Setup
 from arkdot.editor.reference import Reference
 from arkdot.plan.timing import adjust, compile_editor, describe
-from axis_window import AxisWindow
+from arkdot.editor.window import AxisWindow
 from arkdot.battle.clock import HudReader, Mode, Rate, RateProbe, Reading, controls
 from arkdot.desktop.ball import FloatingBall
 from arkdot.operators.catalog import lookup, rate_options, roster, search

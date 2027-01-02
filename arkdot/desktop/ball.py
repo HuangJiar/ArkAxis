@@ -365,7 +365,7 @@ class FloatingBall(QWidget):
             self.animation.stop()
             self.update()
             try:
-                from axis_window import AxisWindow
+                from arkdot.editor.window import AxisWindow
 
                 self.engine, initial = result
                 self.studio = AxisWindow(self, self.engine, initial)

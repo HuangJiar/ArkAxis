@@ -26,8 +26,8 @@ import arkdot.engine.live as axis_live
 from arkdot.engine.adapter import OPS, SAMPLE, Axis
 from arkdot.editor.forms import AxisSettings, EditAction
 from arkdot.engine.install import verify
-from axis_tools import Cards, Simulation, TimerReference
-from axis_window import AxisWindow
+from arkdot.editor.dialogs import Cards, Simulation, TimerReference
+from arkdot.editor.window import AxisWindow
 from arkdot.desktop.ball import FloatingBall
 from arkdot.desktop.overlay import Launcher
 from arkdot.desktop.preferences import Preferences
@@ -472,7 +472,7 @@ class TestWorkbench(unittest.TestCase):
 
     def test_no_live_input_on_missing_window_or_cancel(self):
         with (
-            patch("axis_window.notice", return_value=False),
+            patch("arkdot.editor.window.notice", return_value=False),
             patch.object(self.engine.pc, "game", side_effect=[RuntimeError("未找到游戏"), 1]),
             patch.object(axis_live.LiveJob, "launch") as launch,
         ):
@@ -493,7 +493,7 @@ class TestWorkbench(unittest.TestCase):
 
     def test_mocked_run_progress_and_restore(self):
         with (
-            patch("axis_window.notice", return_value=True),
+            patch("arkdot.editor.window.notice", return_value=True),
             patch.object(self.engine.pc, "game", return_value=42),
             patch.object(axis_live.LiveJob, "launch") as launch,
             patch.object(axis_live.LiveJob, "poll", side_effect=[None, None, 1]),
@@ -552,7 +552,7 @@ class TestWorkbench(unittest.TestCase):
         self.addCleanup(setattr, self.ball, "studio", None)
         self.win.pulse()
         with (
-            patch("axis_window.notice", side_effect=[False, True]),
+            patch("arkdot.editor.window.notice", side_effect=[False, True]),
             patch.object(QApplication, "exit") as exit_app,
         ):
             self.ball.quit_tool()
