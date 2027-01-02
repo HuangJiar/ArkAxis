@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import appdata
+from arkdot import appdata
 import axis_live
 from assist_job import last_cursor
 from assist_timing import (

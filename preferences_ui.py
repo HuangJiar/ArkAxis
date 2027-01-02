@@ -5,7 +5,7 @@ import os
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFileDialog, QSlider
 
-from appdata import validate_paths
+from arkdot.appdata import validate_paths
 from axis_setup import COMMIT, RUNTIME, install
 from theme import (
     MINT,

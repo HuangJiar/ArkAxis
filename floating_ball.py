@@ -9,7 +9,7 @@ from PySide6.QtCore import QObject, QRectF, Qt, QThread, QTimer, Signal, Slot
 from PySide6.QtGui import QColor, QPainter, QPen, QRadialGradient
 from PySide6.QtWidgets import QApplication, QMenu, QToolTip, QWidget
 
-from appdata import maa_root, preferences, remember
+from arkdot.appdata import maa_root, preferences, remember
 from overlay import OVERLAY, Launcher
 from result_panel import ResultPanel
 from theme import MINT, TEXT, Task, apply_theme, guarded, icon, mark, notice

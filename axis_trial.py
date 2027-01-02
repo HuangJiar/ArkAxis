@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication, QWidget
 
-from appdata import maa_path, maa_root, preferences, read_json
+from arkdot.appdata import maa_path, maa_root, preferences, read_json
 from axis_live import LiveJob
 from theme import (
     MINT,

@@ -306,7 +306,7 @@ def build(docs, rights, date):
         "level_columns": ["初始技力", "消耗技力", "持续秒数", "描述中直接获得的费用数值（不累计）"],
         "operators": rows,
     }
-    from appdata import save_json
+    from arkdot.appdata import save_json
 
     save_json(OUTPUT, result)
     print(f"{len(rows)} 名干员 / {sum(len(op['skills']) for op in rows)} 个技能    {OUTPUT}")

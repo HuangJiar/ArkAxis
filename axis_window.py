@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from appdata import PLANS, read_json, remember, save_json
+from arkdot.appdata import PLANS, read_json, remember, save_json
 from assist_job import AssistJob, last_cursor
 from axis_engine import OPS, SAMPLE
 from axis_forms import AxisSettings, ChangeAfter, EditAction

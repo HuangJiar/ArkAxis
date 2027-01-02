@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 
 import cv2 as cv
 
-import appdata
+from arkdot import appdata
 from battle_assist import Assistant, Controls
 from battle_clock import Mode, Reading
 from cost_replay import compile_replay

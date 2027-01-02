@@ -5,7 +5,7 @@ import sys
 from copy import deepcopy
 from pathlib import Path
 
-from appdata import DATA, PLANS, maa_root, read_json, save_json
+from arkdot.appdata import DATA, PLANS, maa_root, read_json, save_json
 from axis_setup import RUNTIME, verify
 from axis_timing import check_playable, has_negative, preview
 from battle_screen import confirm_squad, prebattle

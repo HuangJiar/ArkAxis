@@ -21,7 +21,7 @@ from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractButton, QApplication, QInputDialog
 
-import appdata
+from arkdot import appdata
 import axis_live
 from axis_engine import OPS, SAMPLE, Axis
 from axis_forms import AxisSettings, EditAction

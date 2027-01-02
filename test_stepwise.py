@@ -7,7 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-import appdata
+from arkdot import appdata
 import axis_live
 from assist_job import last_cursor
 from axis_assist import AssistDialog

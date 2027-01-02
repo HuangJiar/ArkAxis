@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from appdata import DATA, ROOT, read_json, save_json
+from arkdot.appdata import DATA, ROOT, read_json, save_json
 from axis_engine import configure_modules
 from axis_timing import has_negative
 

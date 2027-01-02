@@ -4,7 +4,7 @@ import json
 import unicodedata
 from functools import lru_cache
 
-from appdata import ROOT
+from arkdot.appdata import ROOT
 
 FILE = ROOT / "data" / "prts_operators.json"
 

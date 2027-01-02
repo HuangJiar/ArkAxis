@@ -6,7 +6,7 @@ from copy import deepcopy
 from PySide6.QtCore import QThread, Signal
 
 import axis_live
-from appdata import read_json, save_json
+from arkdot.appdata import read_json, save_json
 from assist_timing import prompts
 from battle_assist import Assistant, Controls
 from cost_replay import compile_replay

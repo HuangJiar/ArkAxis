@@ -9,7 +9,7 @@ import uuid
 from dataclasses import asdict
 from pathlib import Path
 
-from appdata import DATA, ROOT, read_json, save_json
+from arkdot.appdata import DATA, ROOT, read_json, save_json
 
 
 def authorized():

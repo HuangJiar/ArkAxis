@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cv2 as cv
 import numpy as np
 
-import appdata
+from arkdot import appdata
 import axis_live
 from axis_live import signed_cost_guard
 from axis_preview import steps_for

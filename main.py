@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 
 def main() -> int:
-    from appdata import maa_path, maa_root
+    from arkdot.appdata import maa_path, maa_root
 
     parser = argparse.ArgumentParser(description="方舟助手 · 公招与操作轴")
     parser.add_argument("--maa-dir", type=Path, default=maa_path(), help="MAA 安装目录")

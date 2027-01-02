@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cv2 as cv
 import numpy as np
 
-from appdata import ROOT, maa_path, maa_root, preferences
+from arkdot.appdata import ROOT, maa_path, maa_root, preferences
 from axis_engine import Axis
 from axis_preview import steps_for
 from cost_replay import compile_replay

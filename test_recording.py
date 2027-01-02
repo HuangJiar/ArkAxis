@@ -20,7 +20,7 @@ from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-import appdata
+from arkdot import appdata
 import app_session
 from axis_engine import Axis
 from axis_forms import EditAction
