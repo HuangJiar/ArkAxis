@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import shutil
+import sys
 import tempfile
 import urllib.parse
 import urllib.request
@@ -11,10 +12,14 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from arkdot.distribution import DIST
+
 LOCK = json.loads(Path(__file__).with_name("axis.lock.json").read_text(encoding="utf-8"))
 COMMIT = LOCK["commit"]
-RUNTIME = ROOT / ".venv" / ("arkaxis-" + COMMIT[:10])
+RUNTIME = DIST.engine / ("arkaxis-" + COMMIT[:10])
 REPO = "HuangJiar/ArkAxis"
 
 
@@ -38,6 +43,9 @@ def download(name, target):
 
 def install(archive=None, progress=None):
     """Only copy the runtime modules, models and data the integration actually uses."""
+    if DIST.packaged:
+        verify()
+        return
     RUNTIME.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=RUNTIME.parent, prefix="arkaxis-install-") as staging:
         tmp = Path(staging)

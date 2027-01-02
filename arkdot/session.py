@@ -1,4 +1,4 @@
-"""Opt-in, interactive Windows session. Never cache credentials or install a service."""
+"""One interactive Windows elevation request per desktop session, valid until exit."""
 
 import ctypes
 import re
@@ -49,7 +49,7 @@ def launch(maa_dir, *, previous=0, handoff=None):
     import win32con
     from win32com.shell import shell
 
-    args = ["-I", "-B", "-X", "utf8", str(ROOT / "main.py"), "--session", "--maa-dir", str(maa_dir)]
+    args = ["-I", "-B", "-X", "utf8", str(ROOT / "main.py"), "--elevated-child", "--maa-dir", str(maa_dir)]
     if previous:
         args.extend(["--previous", str(int(previous))])
         if handoff:

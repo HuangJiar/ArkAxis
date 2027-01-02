@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFileDialog, QSlider
 
 from arkdot.appdata import validate_paths
+from arkdot.distribution import DIST
 from arkdot.engine.install import COMMIT, RUNTIME, install
 from arkdot.desktop.theme import (
     MINT,
@@ -86,13 +87,13 @@ class Preferences(Dialog):
         )
         self.content.addWidget(line())
         r = row()
-        self.version = label("ArkAxis  ·  " + COMMIT[:7], 13, MUTED)
+        version = f"方舟助手 {DIST.version}  ·  " if DIST.packaged else ""
+        self.version = label(version + "ArkAxis  ·  " + COMMIT[:7], 13, MUTED)
         r.addWidget(self.version, 1)
-        self.install_btn = button(
-            "重新安装" if (RUNTIME / "plan.py").is_file() else "安装操作轴", self.install_axis, "refresh"
-        )
-        self.install_btn.setEnabled(ball.engine is None)
-        if ball.engine:
+        title = "重新安装" if (RUNTIME / "plan.py").is_file() else "安装操作轴"
+        self.install_btn = button("校验引擎" if DIST.packaged else title, self.install_axis, "refresh")
+        self.install_btn.setEnabled(DIST.packaged or ball.engine is None)
+        if ball.engine and not DIST.packaged:
             self.install_btn.setToolTip("操作轴使用中，重启后可重新安装")
         r.addWidget(self.install_btn)
         self.content.addLayout(r)
@@ -124,17 +125,18 @@ class Preferences(Dialog):
     def install_axis(self):
         self.installing = True
         self.install_btn.setEnabled(False)
-        self.version.setText("正在从 GitHub 安装…")
+        self.version.setText("正在校验内置引擎…" if DIST.packaged else "正在从 GitHub 安装…")
 
         def done():
             self.installing = False
             self.install_btn.setEnabled(True)
 
         def failed(error):
-            self.version.setText("操作轴安装失败")
+            self.version.setText("内置引擎校验失败" if DIST.packaged else "操作轴安装失败")
             notice(self, error)
 
-        Task(self, install, lambda _: self.version.setText(f"已安装  ·  {COMMIT[:7]}"), failed, done)
+        action = "校验通过" if DIST.packaged else "已安装"
+        Task(self, install, lambda _: self.version.setText(f"{action}  ·  {COMMIT[:7]}"), failed, done)
 
     def apply(self):
         if self.installing:

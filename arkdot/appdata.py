@@ -5,11 +5,16 @@ import os
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / ".arkdot"
+from arkdot.distribution import DIST, ROOT as ROOT
+
+DATA = DIST.data
 PLANS = DATA / "plans"
 PREFS = DATA / "settings.json"
-DEFAULT_MAA = Path(r"E:\MAA-v5.14.1-win-x64")
+DEFAULT_MAA = DIST.maa
+
+# Store paths inside a movable archive relative to its data directory.
+_PLAN_PATHS = ("last", "open_dir", "save_dir")
+_PORTABLE = "@UserData/"
 
 
 def read_json(path):
@@ -34,13 +39,34 @@ def save_json(path, value):
 def preferences():
     try:
         data = read_json(PREFS)
-        return data if isinstance(data, dict) else {}
+        if not isinstance(data, dict):
+            return {}
+        if DIST.edition == "portable":
+            for key in _PLAN_PATHS:
+                value = data.get(key)
+                if isinstance(value, str) and value.startswith(_PORTABLE):
+                    path = (DATA / value[len(_PORTABLE) :]).resolve()
+                    if path.is_relative_to(DATA.resolve()):
+                        data[key] = str(path)
+                    else:
+                        data.pop(key)
+        return data
     except (OSError, ValueError):
         return {}
 
 
 def remember(**changes):
-    save_json(PREFS, {**preferences(), **changes})
+    values = {**preferences(), **changes}
+    if DIST.packaged and values.get("maa") and maa_root(values["maa"]) == DEFAULT_MAA:
+        values.pop("maa")
+    if DIST.edition == "portable":
+        for key in _PLAN_PATHS:
+            if not values.get(key):
+                continue
+            path = Path(values[key]).resolve()
+            if path.is_relative_to(DATA.resolve()):
+                values[key] = _PORTABLE + path.relative_to(DATA.resolve()).as_posix()
+    save_json(PREFS, values)
 
 
 def maa_path():

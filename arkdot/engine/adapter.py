@@ -6,6 +6,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from arkdot.appdata import DATA, PLANS, maa_root, read_json, save_json
+from arkdot.distribution import DIST
 from arkdot.engine.install import RUNTIME, verify
 from arkdot.plan.timing import check_playable, has_negative, preview
 from arkdot.battle.screen import confirm_squad, prebattle
@@ -32,6 +33,8 @@ def configure_modules(maa, options, *, write_config=False):
         sys.path.insert(0, str(RUNTIME))
     import paths
 
+    if DIST.packaged:
+        paths.CONFIG = DATA / "engine" / "config" / "paths.json"
     paths.RESOURCE = maa_root(maa) / "resource"
     paths.GAME = paths.gamedata(paths.resolve(options.get("game_data") or ""))
     paths.LAB = paths.resolve(options.get("arklab") or os.getenv("ARKLAB_ROOT", ""))
@@ -60,6 +63,17 @@ def configure_modules(maa, options, *, write_config=False):
     bridge.ROOT = DATA
     bridge.LAB = paths.LAB
     ruler.GAME = paths.GAME
+    if DIST.packaged:
+        # The upstream capture toolkit and runner write below their respective ROOT globals.
+        import pc
+        import runner
+
+        pc.ROOT = DATA / "engine"
+        option = pc.ROOT / "config" / "maa_option.json"
+        if not option.is_file():
+            save_json(option, read_json(RUNTIME / "config" / "maa_option.json"))
+        runner.ROOT = DATA
+        portraits.LOCAL_INDEX = DATA / "local" / "avatars" / "index.npz"
     for cached in (plan.level, plan.codes, portraits.catalog, portraits.template, ruler.economy):
         cached.cache_clear()
     return paths
@@ -81,6 +95,8 @@ class Axis:
         import ruler
         import studio
 
+        if DIST.packaged:
+            studio.LOCAL = DATA / "local"
         self.studio = studio
         self.plan = plan
         self.bridge = bridge

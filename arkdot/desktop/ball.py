@@ -340,8 +340,12 @@ class FloatingBall(QWidget):
             self.studio.reveal(mode)
             return
         from arkdot.engine.install import RUNTIME, install
+        from arkdot.distribution import DIST
 
         missing = not (RUNTIME / "plan.py").exists()
+        if missing and DIST.packaged:
+            notice(self, "请重新解压便携包或运行安装程序修复，个人数据可保留。", "操作轴文件缺失")
+            return
         if missing and not notice(
             self,
             "首次使用需要从 GitHub 下载已固定版本的 ArkAxis 引擎和头像索引。",
