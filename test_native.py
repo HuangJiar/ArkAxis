@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from axis_assist import inspect_entry
-from axis_audit import audit
+from arkdot.plan.audit import audit
 from axis_live import native_recording
 from arkdot.battle.clock import Mode
 from arkdot.battle.keys import BattleKeys

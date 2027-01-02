@@ -10,10 +10,10 @@ from PySide6.QtWidgets import (
     QStyledItemDelegate,
 )
 
-from axis_audit import audit, deployment_warnings
+from arkdot.plan.audit import audit, deployment_warnings
 from axis_engine import FACES, OPS
-from axis_timing import describe, is_negative, local_reason, pretty
-from fee_edits import fee_delta
+from arkdot.plan.timing import describe, is_negative, local_reason, pretty
+from arkdot.plan.fees import fee_delta
 from arkdot.operators.catalog import lookup
 from arkdot.desktop.theme import DIM, MINT, MUTED, TEXT, WARN, font
 

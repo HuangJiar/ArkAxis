@@ -451,7 +451,7 @@ class AssistUI(unittest.TestCase):
             dlg.deleteLater()
 
     def test_overlap_hint_names_prior_device_without_blocking_or_moving_it(self):
-        from axis_audit import audit, deployment_warnings
+        from arkdot.plan.audit import audit, deployment_warnings
         from axis_preview import steps_for
 
         w = self.win

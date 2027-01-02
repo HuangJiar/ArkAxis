@@ -6,11 +6,11 @@ from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QKeySequence, QPainter, QPen, QShortcut
 from PySide6.QtWidgets import QListWidget, QListWidgetItem, QSizePolicy
 
-from axis_audit import deployment_warnings
+from arkdot.plan.audit import deployment_warnings
 from axis_engine import FACES, OPS
 from axis_map import BattleMap
-from axis_timing import compile_editor, describe, local_reason, pretty
-from fee_edits import fee_delta
+from arkdot.plan.timing import compile_editor, describe, local_reason, pretty
+from arkdot.plan.fees import fee_delta
 from arkdot.operators.catalog import cost_hint, lookup, roster
 from arkdot.desktop.theme import (
     MINT,

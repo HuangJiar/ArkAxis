@@ -17,8 +17,8 @@ from shiboken6 import isValid
 from arkdot.appdata import remember
 from axis_engine import FACES, OPS
 from axis_forms import EditAction, checked, complete, field_row, form, number
-from axis_timing import adjust, compile_editor, describe, pretty
-from fee_edits import fee_delta, shift_rows, with_time
+from arkdot.plan.timing import adjust, compile_editor, describe, pretty
+from arkdot.plan.fees import fee_delta, shift_rows, with_time
 from fee_strip import FeeStrip, timing_button, update_arrows
 from arkdot.desktop.overlay import OVERLAY
 from recording import Options

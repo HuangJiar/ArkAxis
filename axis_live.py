@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from arkdot.appdata import DATA, ROOT, read_json, save_json
 from axis_engine import configure_modules
-from axis_timing import has_negative
+from arkdot.plan.timing import has_negative
 
 RUNS = DATA / "runs"
 

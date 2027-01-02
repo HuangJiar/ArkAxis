@@ -340,7 +340,7 @@ class OperatorUiTests(unittest.TestCase):
             win.live()
             win.live(True)
             self.assertEqual([call.args[0] for call in take.call_args_list], ["start", "take"])
-        from axis_timing import check_playable
+        from arkdot.plan.timing import check_playable
 
         with self.assertRaisesRegex(ValueError, "外部预演"):
             check_playable(self.engine, plan, external=True)

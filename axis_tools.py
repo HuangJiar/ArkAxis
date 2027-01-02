@@ -368,7 +368,7 @@ class TimerReference(PictureDialog):
 
 class Simulation(Dialog):
     def __init__(self, window):
-        from axis_timing import check_playable
+        from arkdot.plan.timing import check_playable
 
         check_playable(window.engine, window.plan, external=True)
         super().__init__(window, "ArkLab · 离线预演", 654)

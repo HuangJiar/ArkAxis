@@ -6,7 +6,7 @@ import time
 from dataclasses import dataclass
 
 from assist_timing import Cursor, describe_action, progress_label, time_label
-from axis_audit import audit, deployment_warnings
+from arkdot.plan.audit import audit, deployment_warnings
 from arkdot.battle.clock import read_hud
 from arkdot.battle.trial import Trial, require
 from cost_replay import Pointer, Replay, compile_replay

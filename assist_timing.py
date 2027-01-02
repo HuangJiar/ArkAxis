@@ -4,7 +4,7 @@ import math
 from dataclasses import dataclass, replace
 
 from axis_engine import FACES, OPS
-from axis_timing import compile_editor
+from arkdot.plan.timing import compile_editor
 
 
 @dataclass(frozen=True)

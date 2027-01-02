@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass
 from types import SimpleNamespace
 
-from axis_timing import describe, preview, restore_timings
+from arkdot.plan.timing import describe, preview, restore_timings
 from arkdot.battle.clock import read_hud
 from arkdot.battle.trial import require
 from arkdot.operators.catalog import canonical, lookup

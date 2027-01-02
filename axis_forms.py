@@ -11,8 +11,8 @@ from PySide6.QtWidgets import (
 )
 
 from axis_engine import FACES, OPS
-from axis_timing import adjust, compile_editor, describe
-from fee_edits import fee_delta, parse_delta, shift_rows, with_delta, with_time
+from arkdot.plan.timing import adjust, compile_editor, describe
+from arkdot.plan.fees import fee_delta, parse_delta, shift_rows, with_delta, with_time
 from fee_strip import FeeStrip, timing_button, update_arrows
 from arkdot.operators.catalog import cost_hint, lookup, roster
 from arkdot.desktop.theme import (

@@ -110,7 +110,7 @@ class ImageRegression(unittest.TestCase):
     def test_pc_signed_pause_and_occupied_device_from_same_run(self):
         import numpy as np
 
-        from axis_audit import deployment_warnings
+        from arkdot.plan.audit import deployment_warnings
         from arkdot.battle.clock import read_hud
 
         folder = appdata.DATA / "verification/OF-7/整费与部署/231106"

@@ -2,9 +2,9 @@
 
 import re
 
-from axis_timing import MAX_DP, MIN_DP
+from arkdot.plan.timing import MAX_DP, MIN_DP
 from arkdot.battle.clock import read_hud
-from fee_edits import with_time
+from arkdot.plan.fees import with_time
 
 
 def input_text(target):

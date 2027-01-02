@@ -4,7 +4,7 @@ The JSON always contains final, playable times. A change is applied once while
 editing, never during load, compilation, resumption or playback.
 """
 
-from axis_timing import MAX_DP, MIN_DP, shift_fee
+from arkdot.plan.timing import MAX_DP, MIN_DP, shift_fee
 
 
 def fee_delta(action):

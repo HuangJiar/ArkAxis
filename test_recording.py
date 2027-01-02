@@ -27,7 +27,7 @@ from axis_forms import EditAction
 from axis_live import signed_cost_guard
 from axis_record import RecordStrip, Review, Setup
 from axis_reference import Reference
-from axis_timing import adjust, compile_editor, describe
+from arkdot.plan.timing import adjust, compile_editor, describe
 from axis_window import AxisWindow
 from arkdot.battle.clock import HudReader, Mode, Rate, RateProbe, Reading, controls
 from floating_ball import FloatingBall
@@ -756,7 +756,7 @@ class GuiTests(unittest.TestCase):
         self.assertEqual((self.win.steps[0].dp, self.win.steps[0].tick), (17, 6))
 
     def test_visible_fee_buttons_change_only_integer_at_18_plus_17(self):
-        from axis_timing import pretty
+        from arkdot.plan.timing import pretty
 
         w = self.win
         doc = practice_take(self.engine).plan()
@@ -965,7 +965,7 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(v.imported["actions"][3]["at"]["dp"], 10)
 
     def test_fee_adjustment_validation_reorder_duplicate(self):
-        from fee_edits import edit_rows, parse_delta, with_delta
+        from arkdot.plan.fees import edit_rows, parse_delta, with_delta
 
         w = self.win
         items = [dict(op="wait", at=dict(dp=dp, tick=4)) for dp in (5, 10, 15)]
@@ -991,7 +991,7 @@ class GuiTests(unittest.TestCase):
         self.assertEqual([parse_delta(s) for s in ("", "−8", " +5 ", "0")], [0, -8, 5, 0])
 
     def test_fee_change_respects_non_dp_and_restores_long_bar(self):
-        from fee_edits import edit_rows
+        from arkdot.plan.fees import edit_rows
 
         items = [
             dict(op="wait", at=t)
@@ -1009,7 +1009,7 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(items, baseline)
 
     def test_bulk_shift_roundtrips_all_signed_ticks_and_percentages(self):
-        from fee_edits import edit_rows
+        from arkdot.plan.fees import edit_rows
 
         for cycle in (30, 45, 60, 180):
             rows = [dict(op="wait", at=dict(dp=-1, tick=t)) for t in range(cycle * 2)]
