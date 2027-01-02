@@ -4,7 +4,8 @@ import hashlib
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from arkdot.appdata import ROOT, maa_path, maa_root
 from arkdot.recruitment.pool import Recruitment
@@ -172,9 +173,9 @@ def report(path):
     lines += [
         "## 数据来源",
         "",
-        f"文件为 `{path}`。SHA-256 为 `{hashlib.sha256(path.read_bytes()).hexdigest()}`。",
+        f"文件为 `resource/{path.name}`。SHA-256 为 `{hashlib.sha256(path.read_bytes()).hexdigest()}`。",
         "",
-        "浮窗与本表共用同一候选筛选函数。更新 MAA 资源后，可在项目目录运行 `.venv\\Scripts\\python.exe -X utf8 recruit_compare.py` 重新生成。本地 PRTS 库用于查战斗属性，不参与公招筛选。",
+        "浮窗与本表共用同一候选筛选函数。更新 MAA 资源后，可在项目目录运行 `.venv\\Scripts\\python.exe -X utf8 tools/recruit_compare.py` 重新生成。本地 PRTS 库用于查战斗属性，不参与公招筛选。",
         "",
     ]
     return "\n".join(lines)

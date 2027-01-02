@@ -22,7 +22,7 @@ from arkdot.battle.screen import (
     squad_name,
 )
 from arkdot.operators.cards import match_cards, source_id
-from operator_check import strip_fixture, verify_roster
+from tools.operator_check import strip_fixture, verify_roster
 from arkdot.operators.catalog import by_id, canonical, lookup, roster, search
 from test_recording import (
     APP,

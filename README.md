@@ -27,7 +27,7 @@ Windows 桌面浮窗，整合国服明日方舟 PC 端的公招识别和 [ArkAxi
 
 推荐按 **9 小时、所选词条全部保留** 计算，列出最低星级最高的所有并列组合。粉、黄、橙分别表示四、五、六星。左侧的两排小格对应原画面的位置。点带箭头的行展开干员名单，点刷新重新识别，点左箭头返回工具面板。
 
-[三张速查图核对结果](docs/reports/公招核对.md) 列出图中组合的实际保底星级和每位候选。更新 MAA 招募池后可运行 `recruit_compare.py` 刷新。
+[三张速查图核对结果](docs/reports/公招核对.md) 列出图中组合的实际保底星级和每位候选。更新 MAA 招募池后可运行 `python tools/recruit_compare.py` 刷新。
 
 ## 先手打，再微调
 
@@ -180,7 +180,7 @@ Windows 桌面浮窗，整合国服明日方舟 PC 端的公招识别和 [ArkAxi
 .\.venv\Scripts\python.exe -X utf8 test_recording.py
 .\.venv\Scripts\python.exe -X utf8 test_operators.py
 .\.venv\Scripts\python.exe -X utf8 test_battle.py
-.\.venv\Scripts\python.exe -X utf8 operator_check.py
+.\.venv\Scripts\python.exe -X utf8 tools/operator_check.py
 ~~~
 
 可选的 `check_window.py` 会短暂显示助手自己的合成测试窗，仅对该窗口读取画面、模拟操作并检验结果。费用尺公开样本测试使用 [v2.3.2](https://github.com/ZeroAd-06/ArknightsCostBarRuler/tree/v2.3.2/crates/ruler-core/tests/fixtures)，本机存于 `.venv/ruler-samples`，缺少时跳过两项样本测试。
