@@ -1,9 +1,14 @@
 """No Windows input. Exercise native PC controls, pause confirmation and legacy routing."""
 
+import sys
 import unittest
 from copy import deepcopy
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
+
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from arkdot.assist.panel import inspect_entry
 from arkdot.plan.audit import audit
@@ -13,9 +18,9 @@ from arkdot.battle.keys import BattleKeys
 from arkdot.assist.native import NativePlay
 from arkdot.battle.trial import current_ticket
 from arkdot.battle.replay import compile_replay
-from test_assist import opening
-from test_battle import wait_plan
-from test_recording import Axis, MAA, reading
+from tests.test_assist import opening
+from tests.test_battle import wait_plan
+from tests.test_recording import Axis, MAA, reading
 
 
 class NativeControlTests(unittest.TestCase):
@@ -364,9 +369,7 @@ class NativeControlTests(unittest.TestCase):
         target = SimpleNamespace(step=SimpleNamespace(name="棋子", tile=(1, 4), kind="deploy"))
         obj.s.targets = [target, target]
         running = reading(0, 45, 11, Mode(1, False))
-        obj.read = Mock(
-            side_effect=[(im, running) for im in (busy, live, live, live, busy, live, live, live)]
-        )
+        obj.read = Mock(side_effect=[(im, running) for im in (busy, live, live, live, busy, live, live, live)])
         obj.freeze = Mock(side_effect=[(before, None), (clear, None)])
         start = (0.20, 0.93)
         with patch("cards.locate", return_value=(start, 0.94)), patch("plan.project", return_value=pos):

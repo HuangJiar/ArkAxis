@@ -1,11 +1,15 @@
 """Exercise in-battle one-row sessions with mock input, offscreen Qt and OF-7 captures."""
 
 import tempfile
+import sys
 import unittest
 from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import Mock, patch
+
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from arkdot import appdata
 import arkdot.engine.live as axis_live
@@ -15,10 +19,10 @@ from arkdot.assist.controller import Assistant, Controls
 from arkdot.battle.clock import Mode
 from arkdot.battle.replay import compile_replay
 from arkdot.assist.timing import input_text, parse_time, paused_time, retimed
-from test_app import APP, MAA, Axis, AxisWindow, FloatingBall, QTest, Qt, wait_for
-from test_assist import opening
-from test_battle import wait_plan
-from test_recording import reading
+from tests.test_app import APP, MAA, Axis, AxisWindow, FloatingBall, QTest, Qt, wait_for
+from tests.test_assist import opening
+from tests.test_battle import wait_plan
+from tests.test_recording import reading
 
 
 def options(index=0):
@@ -267,9 +271,7 @@ class StepLogic(unittest.TestCase):
             patch("arkdot.assist.native.NativePlay.deploy", side_effect=perform),
         ):
             self.assertTrue(s.run())
-        self.assertEqual(
-            actual, [("deploy", "17+9"), ("deploy", "3+7"), ("skill", "4+2"), ("retreat", "8+5")]
-        )
+        self.assertEqual(actual, [("deploy", "17+9"), ("deploy", "3+7"), ("skill", "4+2"), ("retreat", "8+5")])
         self.assertEqual(self.positions, [0, 1, 2, 3, 4])
         self.assertEqual(len(history), 7)
         self.assertEqual(self.save.call_count, 3)

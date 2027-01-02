@@ -7,7 +7,8 @@ from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import cv2 as cv
 import numpy as np
@@ -24,7 +25,7 @@ from arkdot.battle.screen import (
 from arkdot.operators.cards import match_cards, source_id
 from tools.operator_check import strip_fixture, verify_roster
 from arkdot.operators.catalog import by_id, canonical, lookup, roster, search
-from test_recording import (
+from tests.test_recording import (
     APP,
     MAA,
     Axis,
@@ -122,9 +123,7 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(canonical("@卡片3"), "@卡片3")
         ids = p.extracted()[1]
         self.assertTrue(
-            all(
-                source_id(i, ids) in (None, "token_10002_kalts_mon3tr") for i in p.catalog()["Mon3tr(召唤物)"]
-            )
+            all(source_id(i, ids) in (None, "token_10002_kalts_mon3tr") for i in p.catalog()["Mon3tr(召唤物)"])
         )
         self.assertNotEqual(p.catalog()["Mon3tr"], p.catalog()["Mon3tr(召唤物)"])
 
@@ -185,7 +184,8 @@ class CoverageTests(unittest.TestCase):
         im = np.zeros((1080, 1920, 3), np.uint8)
         im[957:1020, 1595:1866] = (190, 130, 0)
         with patch(
-            "arkdot.battle.screen._lines", return_value=["OPERATIONOF-7", "OF-7", "一锤定音", "一锤定音", "开始行动"]
+            "arkdot.battle.screen._lines",
+            return_value=["OPERATIONOF-7", "OF-7", "一锤定音", "一锤定音", "开始行动"],
         ):
             self.assertEqual(prebattle(e, im), p)
         self.assertIsNone(prebattle(e, im[:720]))
@@ -356,9 +356,7 @@ class OperatorUiTests(unittest.TestCase):
             self.assertIn("无需 AFA", ask.call_args.args[1])
             launch.assert_not_called()
         with (
-            patch.object(
-                win, "background", side_effect=lambda message, work, show: show(dict(status="暂停"))
-            ),
+            patch.object(win, "background", side_effect=lambda message, work, show: show(dict(status="暂停"))),
             patch("arkdot.assist.panel.AssistDialog.exec", return_value=0) as prompt,
             patch.object(win, "begin_assist") as begin,
         ):

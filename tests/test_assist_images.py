@@ -4,7 +4,8 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from unittest.mock import Mock, patch
 
@@ -15,8 +16,8 @@ from arkdot.assist.controller import Assistant, Controls
 from arkdot.battle.clock import Mode, Reading
 from arkdot.battle.replay import compile_replay
 from arkdot.assist.manual_follow import Follower
-from test_battle import FIRST, LAST, frame
-from test_recording import MAA, Axis
+from tests.test_battle import FIRST, LAST, frame
+from tests.test_recording import MAA, Axis
 
 
 def followclip(e, folder, images, targets, payload, index):
@@ -217,8 +218,8 @@ class ImageRegression(unittest.TestCase):
     def test_zero_price_summon_needs_readable_changed_card_strip(self):
         import arkdot.battle.replay as cost_replay
         from arkdot.battle.replay import Replay
-        from test_assist import opening
-        from test_battle import sample
+        from tests.test_assist import opening
+        from tests.test_battle import sample
 
         doc = opening()
         targets = compile_replay(doc)

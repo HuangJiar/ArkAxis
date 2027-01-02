@@ -9,7 +9,8 @@ from pathlib import Path
 from threading import Event
 from unittest.mock import Mock, patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import cv2 as cv
 import numpy as np
 
@@ -24,7 +25,7 @@ from arkdot.battle.replay import Replay, compile_replay, preflight
 from arkdot.operators.cards import match_cards
 from arkdot.recording.session import InputSampler
 from arkdot.recording.gestures import BattleTake, Options
-from test_recording import MAA, Axis, panel
+from tests.test_recording import MAA, Axis, panel
 
 FIRST = appdata.ROOT / ".venv" / "of7-session"
 LAST = appdata.ROOT / ".venv" / "of7-test-controls"
@@ -284,7 +285,9 @@ class OF7Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.engine = Axis(MAA, {})
-        cls.names = "望 琴柳 遥 风笛 歌蕾蒂娅 凛御银灰 可露希尔 纯烬艾雅法拉 逻各斯 乌尔比安 克莱门莎 维什戴尔".split()
+        cls.names = (
+            "望 琴柳 遥 风笛 歌蕾蒂娅 凛御银灰 可露希尔 纯烬艾雅法拉 逻各斯 乌尔比安 克莱门莎 维什戴尔".split()
+        )
         cls.paused = frame(LAST, "complete")
 
     def test_squad_to_pause_with_the_real_stills_and_mock_input(self):

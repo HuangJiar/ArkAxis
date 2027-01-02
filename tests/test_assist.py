@@ -8,7 +8,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from arkdot import appdata
 import arkdot.engine.live as axis_live
@@ -25,9 +26,9 @@ from arkdot.assist.panel import AssistDialog, AssistStrip, inspect_entry
 from arkdot.assist.controller import Assistant, Controls, Guide
 from arkdot.battle.clock import Mode
 from arkdot.battle.replay import Pointer, compile_replay
-from test_app import APP, MAA, Axis, AxisWindow, FloatingBall, Qt, wait_for
-from test_battle import sample, wait_plan
-from test_recording import reading
+from tests.test_app import APP, MAA, Axis, AxisWindow, FloatingBall, Qt, wait_for
+from tests.test_battle import sample, wait_plan
+from tests.test_recording import reading
 
 
 def opening():

@@ -10,7 +10,8 @@ from pathlib import Path
 from threading import Event
 from unittest.mock import Mock, patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["QT_QPA_FONTDIR"] = "C:/Windows/Fonts"
 os.environ["QT_SCALE_FACTOR"] = "1"
@@ -34,7 +35,7 @@ from arkdot.desktop.ball import FloatingBall
 from arkdot.operators.catalog import lookup, rate_options, roster, search
 from arkdot.recording.session import Game, InputSampler
 from arkdot.recording.gestures import BattleTake, Options, direction
-from test_app import APP, MAA, wait_for
+from tests.test_app import APP, MAA, wait_for
 
 FIXTURES = appdata.ROOT / ".venv/ruler-samples/crates/ruler-core/tests/fixtures"
 
@@ -615,7 +616,10 @@ class GuiTests(unittest.TestCase):
         self.win.commit(dict(take.plan(), actions=[]))
         snapshot = deepcopy(self.win.plan)
         opts = Options("OF-7", None, 99, "local", True)
-        with patch("arkdot.session.DATA", self.root), patch("arkdot.session.launch", return_value=True) as start:
+        with (
+            patch("arkdot.session.DATA", self.root),
+            patch("arkdot.session.launch", return_value=True) as start,
+        ):
             self.assertTrue(app_session.restart_editor(self.win, opts))
             key = start.call_args.kwargs["handoff"]
             path = app_session.handoff_path(key)
@@ -1027,7 +1031,7 @@ class GuiTests(unittest.TestCase):
 
     def test_minus_one_tick_48_reaches_live_planner(self):
         from arkdot.battle.replay import compile_replay
-        from test_assist import opening
+        from tests.test_assist import opening
 
         plan = opening()
         plan["actions"].append(dict(op="retreat", name="可露希尔", tile=[8, 2], at=dict(dp=-1, tick=48)))

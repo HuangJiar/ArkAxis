@@ -176,10 +176,7 @@ Windows 桌面浮窗，整合国服明日方舟 PC 端的公招识别和 [ArkAxi
 ~~~powershell
 .\.venv\Scripts\python.exe -X utf8 main.py --image "D:\截图\公招.png"
 .\.venv\Scripts\python.exe -X utf8 arkdot/engine/install.py --verify
-.\.venv\Scripts\python.exe -X utf8 test_app.py
-.\.venv\Scripts\python.exe -X utf8 test_recording.py
-.\.venv\Scripts\python.exe -X utf8 test_operators.py
-.\.venv\Scripts\python.exe -X utf8 test_battle.py
+.\.venv\Scripts\python.exe -X utf8 -m unittest discover -v
 .\.venv\Scripts\python.exe -X utf8 tools/operator_check.py
 ~~~
 

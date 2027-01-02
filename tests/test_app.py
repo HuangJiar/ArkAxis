@@ -9,7 +9,8 @@ from copy import deepcopy
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["QT_QPA_FONTDIR"] = "C:/Windows/Fonts"
 os.environ["QT_SCALE_FACTOR"] = "1"
@@ -93,9 +94,7 @@ class TestRecruit(unittest.TestCase):
                 h, w = img.shape[:2]
                 desktop = np.zeros((h + 80, w + 400, 4), np.uint8)
                 desktop[41 : h + 41, 197 : w + 197] = img
-                pool, result = self.scanner.read_desktop(
-                    (desktop, {"left": -400, "top": 0}, (-203, 41, w, h))
-                )
+                pool, result = self.scanner.read_desktop((desktop, {"left": -400, "top": 0}, (-203, 41, w, h)))
                 self.assertEqual([r.tags for r in result], [TAGS])
                 self.assertLess(abs(result[0].bounds[0] - (-203 + 235 * scale)), 3)
                 self.assertTrue(all(r.stars == 4 for r in pool.best(TAGS)))
@@ -167,7 +166,8 @@ class TestRecruit(unittest.TestCase):
         self.assertIsInstance(ball.panel, Launcher)
         self.assertLessEqual(ball.width(), 50)
         with patch(
-            "arkdot.recruitment.recognition.capture_screen", return_value=(recruit_sample(), {"left": 0, "top": 0}, None)
+            "arkdot.recruitment.recognition.capture_screen",
+            return_value=(recruit_sample(), {"left": 0, "top": 0}, None),
         ):
             push(ball.panel, "公招识别")
             wait_for(lambda: not ball.busy)
@@ -220,7 +220,9 @@ class TestRecruit(unittest.TestCase):
         rect = {"left": 0, "top": 0}
         bad = (np.zeros_like(good), rect, (0, 0, 1280, 720))
         with (
-            patch("arkdot.recruitment.recognition.capture_screen", side_effect=[bad, (good, rect, None)]) as full,
+            patch(
+                "arkdot.recruitment.recognition.capture_screen", side_effect=[bad, (good, rect, None)]
+            ) as full,
             patch(
                 "arkdot.recruitment.recognition.capture_client",
                 side_effect=[(good, rect, None), (good, {"left": -1280, "top": 0}, None), None],

@@ -23,7 +23,7 @@ def main():
     app = QApplication([])
     # Construct a native QApplication before importing the offline fixture helpers.
     from arkdot.recording.session import Game, RecordJob
-    from test_recording import MAA, Axis, HudReader, Options, panel
+    from tests.test_recording import MAA, Axis, HudReader, Options, panel
 
     view = QLabel(
         None, Qt.Tool | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
