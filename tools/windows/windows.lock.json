@@ -1,0 +1,179 @@
+{
+  "version": "0.1.0",
+  "python": "python-3.14.6-embed-amd64.zip",
+  "maa": {
+    "commit": "4504d730df223725be888a4b1e87ae63161a2409",
+    "count": 515,
+    "manifest": "25260f326f8236189f3ca5af390445cda5b77e883407789a15b0baa67322466c"
+  },
+  "archives": [
+    {
+      "file": "python-3.14.6-embed-amd64.zip",
+      "sha256": "df901e84a896ff1ee720ad03377e0c8d8c2244fda79808aeeaff6316df1cb75c",
+      "url": "https://www.python.org/ftp/python/3.14.6/python-3.14.6-embed-amd64.zip"
+    },
+    {
+      "file": "ChineseSimplified.isl",
+      "sha256": "e0b0b350e2245f3c5e65586dfe43d574f6e7f06f2261149aba284954b3fc9a8d",
+      "url": "https://raw.githubusercontent.com/jrsoftware/issrc/6ef32198ef1f7b7b375cd4b6b90896c2a58eb4c2/Files/Languages/ChineseSimplified.isl"
+    },
+    {
+      "file": "LGPL-3.0-only.txt",
+      "sha256": "996af0513df21f7496288951c41428a03c174e9e4a9d63665c57d670f845ccb1",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/LGPL-3.0-only.txt"
+    },
+    {
+      "file": "GPL-3.0-only.txt",
+      "sha256": "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/GPL-3.0-only.txt"
+    },
+    {
+      "file": "Apache-2.0.txt",
+      "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
+    },
+    {
+      "file": "MaaResource-34a33699.zip",
+      "sha256": "dc1e9e3a4462ecd5b8c9e54df2e94a08d4c7f51bc622ae742c6a5cd7ed94aaac",
+      "url": "https://codeload.github.com/MaaAssistantArknights/MaaResource/zip/34a33699c37b21bf1e698902a1dc8a8df1db0bc7"
+    },
+    {
+      "file": "MAA6-LICENSE.txt",
+      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+      "url": "https://raw.githubusercontent.com/MaaAssistantArknights/MaaAssistantArknights/v6.24.0/LICENSE"
+    },
+    {
+      "file": "MAA6-README.md",
+      "sha256": "dd3dc770ff286c7e5b633aff62d221b8e992f8e6a9242481b67553134777013f",
+      "url": "https://raw.githubusercontent.com/MaaAssistantArknights/MaaAssistantArknights/v6.24.0/README.md"
+    }
+  ],
+  "wheels": [
+    {
+      "package": "numpy",
+      "version": "2.5.2",
+      "file": "numpy-2.5.2-cp314-cp314-win_amd64.whl",
+      "sha256": "7587f53dfbd5edc0f7b87c6217b4c6d2d1f2ef9c3da70bc1315e7db5f8d7ec9d",
+      "url": "https://files.pythonhosted.org/packages/15/5c/7bcbd5b11f94199073320410cddcbb80cee62415bfeb540874b265c2d922/numpy-2.5.2-cp314-cp314-win_amd64.whl"
+    },
+    {
+      "package": "opencv-python-headless",
+      "version": "5.0.0.93",
+      "file": "opencv_python_headless-5.0.0.93-cp37-abi3-win_amd64.whl",
+      "sha256": "829717b6a95554f273e49e357cee3b3a2a26b6f4842fbc1bed2b45bdd8f87e0e",
+      "url": "https://files.pythonhosted.org/packages/b8/88/763b967f7efd7226b82c9fae16d560cba049b1f0c036647e65c610fd636e/opencv_python_headless-5.0.0.93-cp37-abi3-win_amd64.whl"
+    },
+    {
+      "package": "maafw",
+      "version": "6.0.0",
+      "file": "maafw-6.0.0-py3-none-win_amd64.whl",
+      "sha256": "47c2665fb2e643020eaedbe0e7794dccbafc8041584696a4f226eb93cf87b3ae",
+      "url": "https://files.pythonhosted.org/packages/31/4e/efe79be9d6901a1b937e6fef2e998822befd74fc2729eb2f3b36c0ca52c3/maafw-6.0.0-py3-none-win_amd64.whl"
+    },
+    {
+      "package": "StrEnum",
+      "version": "0.5.0",
+      "file": "strenum-0.5.0-py3-none-any.whl",
+      "sha256": "f23a35daa03c948885d616463f75ebb0f179cb13acd17c3ac3b2394bfc343967",
+      "url": "https://files.pythonhosted.org/packages/04/94/598975013306c83df1820bf6cf7424da43c98eff190d528b733be615e8c6/strenum-0.5.0-py3-none-any.whl"
+    },
+    {
+      "package": "pillow",
+      "version": "12.3.0",
+      "file": "pillow-12.3.0-cp314-cp314-win_amd64.whl",
+      "sha256": "fdafc9cce40277e0f7a0feabce0ee50dd2fa1800f3b38015e51296b5e814048d",
+      "url": "https://files.pythonhosted.org/packages/f1/e0/492879f69d94f91f60fc8cd05ba03650e9520afebb2fb7aa12777d7c7f38/pillow-12.3.0-cp314-cp314-win_amd64.whl"
+    },
+    {
+      "package": "pyside6-essentials",
+      "version": "6.11.3",
+      "file": "pyside6_essentials-6.11.3-cp310-abi3-win_amd64.whl",
+      "sha256": "ea61687d2c27f8cc7a851c259481be1001dbffa3bebacea4491d9905e7a5d0cf",
+      "url": "https://files.pythonhosted.org/packages/10/02/24eeb84caf10de98e366a2e536abf8e66b23a90c72553ccb3d77acef2dfd/pyside6_essentials-6.11.3-cp310-abi3-win_amd64.whl"
+    },
+    {
+      "package": "shiboken6",
+      "version": "6.11.3",
+      "file": "shiboken6-6.11.3-cp310-abi3-win_amd64.whl",
+      "sha256": "1d38919492d08417b7579ad077bc81110d05183d21eb21d66316bc556140a8a3",
+      "url": "https://files.pythonhosted.org/packages/ec/f7/db1cb2ce128d5b7d5397cafdf666520db4466cf41d9c04aa7cb299341051/shiboken6-6.11.3-cp310-abi3-win_amd64.whl"
+    },
+    {
+      "package": "pywin32",
+      "version": "312",
+      "file": "pywin32-312-cp314-cp314-win_amd64.whl",
+      "sha256": "a4dd3a848290ef724347b19f301045831d8e802fa4464f491b98b1e0a081432e",
+      "url": "https://files.pythonhosted.org/packages/21/82/3bf86d2e2808902013132e1ce905a7da0da53790f3836c64bf44d55e24f3/pywin32-312-cp314-cp314-win_amd64.whl"
+    },
+    {
+      "package": "onnxruntime",
+      "version": "1.27.0",
+      "file": "onnxruntime-1.27.0-cp314-cp314-win_amd64.whl",
+      "sha256": "49e416be0d717338b6d041b99911b716d70c397d277056450724f93bdded3fc2",
+      "url": "https://files.pythonhosted.org/packages/e9/f2/1404507d76a21940e8bf46f414e3d1abd94dc888cb89a30f4a540275846f/onnxruntime-1.27.0-cp314-cp314-win_amd64.whl"
+    },
+    {
+      "package": "mss",
+      "version": "10.1.0",
+      "file": "mss-10.1.0-py3-none-any.whl",
+      "sha256": "9179c110cadfef5dc6dc4a041a0cd161c74c379218648e6640b48c6b5cfe8918",
+      "url": "https://files.pythonhosted.org/packages/23/28/1e3e5cd1d677cca68b26166f704f72e35b1e8b6d5076d8ebeebc4e40a649/mss-10.1.0-py3-none-any.whl"
+    },
+    {
+      "package": "wsproto",
+      "version": "1.2.0",
+      "file": "wsproto-1.2.0-py3-none-any.whl",
+      "sha256": "b9acddd652b585d75b20477888c56642fdade28bdfd3579aa24a4d2c037dd736",
+      "url": "https://files.pythonhosted.org/packages/78/58/e860788190eba3bcce367f74d29c4675466ce8dddfba85f7827588416f01/wsproto-1.2.0-py3-none-any.whl"
+    },
+    {
+      "package": "h11",
+      "version": "0.16.0",
+      "file": "h11-0.16.0-py3-none-any.whl",
+      "sha256": "63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86",
+      "url": "https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl"
+    },
+    {
+      "package": "packaging",
+      "version": "26.3",
+      "file": "packaging-26.3-py3-none-any.whl",
+      "sha256": "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c",
+      "url": "https://files.pythonhosted.org/packages/63/34/ba1c580383c9eada3711951fef0795c80b829a078d72188184bcab9dd527/packaging-26.3-py3-none-any.whl"
+    },
+    {
+      "package": "flatbuffers",
+      "version": "26.12.11",
+      "file": "flatbuffers-26.12.11-py3-none-any.whl",
+      "sha256": "d66fbef33012bcb895eed8254f91ced8c3d5ef4ed6019ae3fe96195edd53e6b3",
+      "url": "https://files.pythonhosted.org/packages/e6/7f/bcc7654037a71c703a330be75a85a76b0b548c8d0edbfe092a662d268724/flatbuffers-26.12.11-py3-none-any.whl"
+    },
+    {
+      "package": "protobuf",
+      "version": "7.37.1",
+      "file": "protobuf-7.37.1-cp310-abi3-win_amd64.whl",
+      "sha256": "95e9203bdda228df098d4edee78602d00d31939189cddebd488e2c3990834cc8",
+      "url": "https://files.pythonhosted.org/packages/42/58/ad17a11e101083565f338e9d21aa31bff4a10a81cbfec25f3dc6153bee11/protobuf-7.37.1-cp310-abi3-win_amd64.whl"
+    }
+  ],
+  "tk": {
+    "DLLs/_tkinter.pyd": "a49520e94f19d025a6be6ac7bbb73a7b32442838c62b68c162d44f81d92838ec",
+    "DLLs/tcl86t.dll": "a308beae8555cff5ac2aff7eaf0aef40b5fe173f047e246dc49da9a4d3ef62f9",
+    "DLLs/tk86t.dll": "20f4876506bce7f89e53570e64fd1dce30a64548326b45f372871c7019560df4",
+    "Lib/tkinter/__init__.py": "c2df00c79b9d30e9da05b744b5703a029d0ac413023d86229f75c929fb301b13",
+    "Lib/tkinter/__main__.py": "a535e36b6f3eb57ee9b7f9633ab082e41ca0bb8c3dd701521240757468ef5151",
+    "Lib/tkinter/colorchooser.py": "c18048b86214c5c7a30115a89d1553f64c21455c2bfb6f08f8c88657777eb5bd",
+    "Lib/tkinter/commondialog.py": "051f370511e07ae6d05c894991b4aa44cc671098149953453cc14b219c96e4d4",
+    "Lib/tkinter/constants.py": "0ffd883463f20255fbd458d8abd15a6842190f2f5cc182416cb9a15ffb1e1052",
+    "Lib/tkinter/dialog.py": "562643a670ae4ac6319b34f93776d0fc4636765c320b3067d2f5164c5fc4e5b5",
+    "Lib/tkinter/dnd.py": "ec28874fbdf05b2e53d8785bfd86579ce3a90d600a80af4890e7d39df4bee90a",
+    "Lib/tkinter/filedialog.py": "296c216a2bb76d3415605c1d523daee4937d240e01f2dc201b0f0732017c8c6e",
+    "Lib/tkinter/font.py": "b9aa2df909024b1f27ca46affe796c8f1771cf627b10494789d5fb808421d8fe",
+    "Lib/tkinter/messagebox.py": "57e037eaa580d6c4453c2e5fa907a23961385a656ead1901b73281adf8f5986e",
+    "Lib/tkinter/scrolledtext.py": "5c8cc027d899e3f2665b27644a627e7fc72a31b693ca776606e0c0ddaf8b0469",
+    "Lib/tkinter/simpledialog.py": "b021a3e14495c85c0b1116dfa6864144c2c3c8e2dde2279071a794574e7e2ded",
+    "Lib/tkinter/ttk.py": "7a77634b8d1e07473bef7b464c500184f92ae510523ee5ce55ffd130b440fb85",
+    "tcl/tk8.6/license.terms": "0d1e4405f6273f091732764ed89b57066be63ce64869be6c71ea337dc4f2f9b5",
+    "DLLs/zlib1.dll": "1dd27f0411ebb31bd148a61589cee254410915f1e6c37aa3ffa52fac71a5426c"
+  },
+  "resources": "MaaResource-34a33699.zip"
+}
