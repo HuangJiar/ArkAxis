@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 from arkdot.appdata import PLANS, read_json, remember, save_json
 from assist_job import AssistJob, last_cursor
 from arkdot.engine.adapter import OPS, SAMPLE
-from axis_forms import AxisSettings, ChangeAfter, EditAction
+from arkdot.editor.forms import AxisSettings, ChangeAfter, EditAction
 from axis_live import LiveJob
 from arkdot.editor.map_view import BattleMap
 from arkdot.engine.install import RUNTIME
@@ -1027,7 +1027,7 @@ class AxisWindow(QWidget):
 
     def preview_actions(self):
         if self.ensure_ready():
-            from axis_preview import LocalPreview
+            from arkdot.editor.preview import LocalPreview
 
             guarded(self, lambda: LocalPreview(self).exec())()
 

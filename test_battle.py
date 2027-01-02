@@ -16,7 +16,7 @@ import numpy as np
 from arkdot import appdata
 import axis_live
 from axis_live import signed_cost_guard
-from axis_preview import steps_for
+from arkdot.editor.preview import steps_for
 from arkdot.battle.clock import HudReader, Mode, Reading, obscured_scale, read_hud
 from arkdot.battle.screen import panel_identity, panel_patches
 from arkdot.battle.trial import Trial

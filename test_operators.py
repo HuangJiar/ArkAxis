@@ -13,7 +13,7 @@ import cv2 as cv
 import numpy as np
 
 from arkdot import appdata
-from axis_preview import LocalPreview, steps_for
+from arkdot.editor.preview import LocalPreview, steps_for
 from arkdot.battle.screen import (
     PreBattle,
     confirm_squad,

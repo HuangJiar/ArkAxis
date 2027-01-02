@@ -452,7 +452,7 @@ class AssistUI(unittest.TestCase):
 
     def test_overlap_hint_names_prior_device_without_blocking_or_moving_it(self):
         from arkdot.plan.audit import audit, deployment_warnings
-        from axis_preview import steps_for
+        from arkdot.editor.preview import steps_for
 
         w = self.win
         w.plan["actions"][1]["tile"] = [6, 4]

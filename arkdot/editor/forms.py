@@ -241,9 +241,7 @@ class FeeChange(QWidget):
                 before = self.engine.plan.unpack_action(self.plan["actions"][i])["at"]
                 after = self.engine.plan.unpack_action(changed[i])["at"]
                 pretty = self.engine.studio.pretty
-                hint = (
-                    f"后续 {len(changed)} 步 {value - self.old:+d} 费  ·  {pretty(before)} → {pretty(after)}"
-                )
+                hint = f"后续 {len(changed)} 步 {value - self.old:+d} 费  ·  {pretty(before)} → {pretty(after)}"
             elif value != self.old:
                 hint = "后面没有按费用计时的步骤"
             elif self.old:
@@ -333,16 +331,12 @@ class EditAction(Dialog):
         names_line.addWidget(self.name, 1)
         names_line.addWidget(action("book", "查询干员资料", self.reference))
         field_row(f, "干员或卡片", names_line)
-        names = (
-            list(self.engine.portraits.catalog()) + self.engine.manager.names(self.plan) + list(roster()[0])
-        )
+        names = list(self.engine.portraits.catalog()) + self.engine.manager.names(self.plan) + list(roster()[0])
         names += [self.engine.studio.expand(action)["name"] for action in self.plan["actions"]]
         complete(self.name, filter(None, names))
         self.name.textChanged.connect(self.update_cost_tip)
         self.skill_choice = field_row(f, "携带技能", combo([]))
-        self.skill_choice.setToolTip(
-            "为本地步骤预览标注技能。进入关卡时请在游戏中选好技能，助手不会更改编队。"
-        )
+        self.skill_choice.setToolTip("为本地步骤预览标注技能。进入关卡时请在游戏中选好技能，助手不会更改编队。")
         self.skill_unit = None
         coords = row()
         x, y = a.get("tile", tile or ("", ""))

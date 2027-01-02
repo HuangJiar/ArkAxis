@@ -23,7 +23,7 @@ from PySide6.QtWidgets import QApplication
 from arkdot import appdata
 import app_session
 from arkdot.engine.adapter import Axis
-from axis_forms import EditAction
+from arkdot.editor.forms import EditAction
 from axis_live import signed_cost_guard
 from axis_record import RecordStrip, Review, Setup
 from arkdot.editor.reference import Reference
@@ -887,7 +887,7 @@ class GuiTests(unittest.TestCase):
         form.deleteLater()
 
     def test_adjust_following_after_insert_and_reload(self):
-        from axis_forms import ChangeAfter
+        from arkdot.editor.forms import ChangeAfter
         from arkdot.battle.replay import compile_replay
 
         w = self.win

@@ -16,7 +16,7 @@ from shiboken6 import isValid
 
 from arkdot.appdata import remember
 from arkdot.engine.adapter import FACES, OPS
-from axis_forms import EditAction, checked, complete, field_row, form, number
+from arkdot.editor.forms import EditAction, checked, complete, field_row, form, number
 from arkdot.plan.timing import adjust, compile_editor, describe, pretty
 from arkdot.plan.fees import fee_delta, shift_rows, with_time
 from arkdot.editor.fee_strip import FeeStrip, timing_button, update_arrows

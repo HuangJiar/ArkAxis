@@ -12,7 +12,7 @@ import numpy as np
 
 from arkdot.appdata import ROOT, maa_path, maa_root, preferences
 from arkdot.engine.adapter import Axis
-from axis_preview import steps_for
+from arkdot.editor.preview import steps_for
 from arkdot.battle.replay import compile_replay
 from arkdot.operators.cards import match_cards, source_id
 from arkdot.operators.catalog import by_id, lookup, roster
